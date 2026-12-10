@@ -8,7 +8,7 @@ About two dozen human Utah-array BCI datasets are public, almost all from the Br
 - **A Dryad client** that handles tokens, resumes interrupted downloads and checks SHA-256 digests.
 - **Readers** that parse each release once into a common `Recording`, and **writers** that turn a `Recording` into NWB or a torch_brain `Data` file.
 
-> Status: pre-alpha. Nine readers, each run on the full real release from Dryad (November-December 2026): Card 2024 (Brain-to-Text '25), Singer-Clark 2025 (cursor), Srinivasan 2026 (speech modes), Pun 2024 (MINDFUL), Deo 2026 (whole-body mosaic, six participants), Rigotti-Thompson 2026 (preparatory activity), Kunz 2025 (inner speech, four participants), Deo 2024 (bimanual cursor control) and Willsey 2024 (finger decoding). NWB output is bit-identical to the source arrays and passes nwbinspector apart from fields the releases lack (subject age; some dates and institutions). Release discrepancies, including T15 releases whose electrode order differs from Card 2024's and a Willsey 2024 day with its two arrays swapped, are in [ERRATA.md](ERRATA.md).
+> Status: pre-alpha. Ten readers, each run on the full real release from Dryad (November-December 2026): Card 2024 (Brain-to-Text '25), Singer-Clark 2025 (cursor), Srinivasan 2026 (speech modes), Pun 2024 (MINDFUL), Deo 2026 (whole-body mosaic, six participants), Rigotti-Thompson 2026 (preparatory activity), Kunz 2025 (inner speech, four participants), Deo 2024 (bimanual cursor control), Willsey 2024 (finger decoding) and Gusman 2026 (sorted single units, two participants). NWB output is bit-identical to the source arrays and passes nwbinspector apart from fields the releases lack (subject age; some dates and institutions). Release discrepancies, including T15 releases whose electrode order differs from Card 2024's and a Willsey 2024 day with its two arrays swapped, are in [ERRATA.md](ERRATA.md).
 
 For implanted-BCI datasets, benchmarks and decoders beyond the ones read here, see [Awesome Intracortical BCI](https://github.com/cabibbz/awesome-intracortical-bci).
 
@@ -60,7 +60,7 @@ release files ──reader──▶ Recording ──writer──▶ NWB (.nwb)
                                      └─writer──▶ torch_brain (.h5)
 ```
 
-A `Recording` is one session (or one session split). It holds binned features (T × channels), a channel table (id, array, brain area), optional behaviour signals on the same bins (cursor position, decoder output), an optional trial table, and provenance: bin size, threshold, how the release normalized the data, and whether the timeline is continuous or made of trials laid end to end.
+A `Recording` is one session (or one session split). It holds binned features (T × channels), a channel table (id, array, brain area), optional behaviour signals on the same bins (cursor position, decoder output), optional sorted units (spike times, per-unit columns and any binned rates the release gives; kept apart from the channel table, since a unit is not an electrode), an optional trial table, and provenance: bin size, threshold, how the release normalized the data, and whether the timeline is continuous or made of trials laid end to end.
 
 Releases differ in bin size (10 vs 20 ms), threshold (−3.5 vs −4.5 RMS) and normalization (raw counts vs z-scores). **Nothing here pools or re-normalizes data across datasets.** That choice belongs to whoever trains the model, so the provenance travels with every file.
 
@@ -75,6 +75,7 @@ Generated with `ibci list --markdown`. "torch_brain: draft" means an unmerged pi
 | [card2024_speech](https://datadryad.org/dataset/doi:10.5061/dryad.dncjsxm85) | [paper](https://doi.org/10.1056/NEJMoa2314132) | T15 | 11.59 | 20 | trials | yes | draft |
 | [deo2024_bimanual](https://datadryad.org/dataset/doi:10.5061/dryad.sn02v6xbb) | [paper](https://doi.org/10.1038/s41598-024-51617-3) | T5 | 0.14 | 20 | continuous | yes | none |
 | [deo2026_mosaic](https://datadryad.org/dataset/doi:10.5061/dryad.mpg4f4rg5) | [paper](https://doi.org/10.1038/s41586-026-10653-x) | T5, T11, T12, T15, T16, T17 | 0.38 | 20 | continuous | yes | none |
+| [gusman2026_anthropomorphicity](https://datadryad.org/dataset/doi:10.5061/dryad.37pvmcw08) | [paper](https://doi.org/10.1073/pnas.2537457123) | T11, T17 | 0.23 | 20 | units | yes | none |
 | [pun2024_instability](https://datadryad.org/dataset/doi:10.5061/dryad.n2z34tn5s) | [paper](https://doi.org/10.1038/s42003-024-06784-4) | T5, T11 | 0.41 | 20 | continuous | yes | none |
 | [singerclark2025_cursor](https://datadryad.org/dataset/doi:10.5061/dryad.prr4xgxzq) | [paper](https://doi.org/10.1088/1741-2552/add0e5) | T15 | 1.47 | 10 | continuous | yes | none |
 | [srinivasan2026_speech_modes](https://datadryad.org/dataset/doi:10.5061/dryad.2547d7x5w) | [paper](https://doi.org/10.1038/s41467-026-71284-4) | T15, T16 | 2.47 | 10 | trials | yes | none |
@@ -92,7 +93,6 @@ Generated with `ibci list --markdown`. "torch_brain: draft" means an unmerged pi
 | [caltech_ppc_finger](https://dandiarchive.org/dandiset/000147) | [paper](https://doi.org/10.7554/eLife.74478) | P1 | 0.08 | ? | units | planned | none |
 | [falcon_h2](https://dandiarchive.org/dandiset/000950) | [paper](https://doi.org/10.52202/079017-2439) | T5 | 1.22 | 20 | trials | planned | none |
 | [fan2023_corp](https://datadryad.org/dataset/doi:10.5061/dryad.hqbzkh1p6) | [paper](https://doi.org/10.52202/075280-1831) | T5 | 3.57 | 20 | trials | planned | none |
-| [gusman2026_anthropomorphicity](https://datadryad.org/dataset/doi:10.5061/dryad.37pvmcw08) | [paper](https://doi.org/10.1073/pnas.2537457123) | T11, T17 | 0.23 | 20 | units | planned | none |
 | [falcon_h1](https://dandiarchive.org/dandiset/000954) | [paper](https://doi.org/10.52202/079017-2439) | one Pitt participant | 0.10 | 20 | continuous | planned | merged |
 
 Not included: Caltech dandiset 000401 (empty), and Paulk et al.'s acute human Neuropixels recordings (raw broadband, no BCI task).
@@ -102,7 +102,7 @@ Not included: Caltech dandiset 000401 (empty), and Paulk et al.'s acute human Ne
 Readers are added smallest and best-documented first:
 
 1. `card2024_speech` (done)
-2. `singerclark2025_cursor` (done), `srinivasan2026_speech_modes` (done), `pun2024_instability` (done), `deo2026_mosaic` (done), `rigottithompson2026_preparatory` (done), `kunz2025_inner_speech` (done), `gusman2026_anthropomorphicity`, `deo2024_bimanual` (done), `willsey2024_finger` (done)
+2. `singerclark2025_cursor` (done), `srinivasan2026_speech_modes` (done), `pun2024_instability` (done), `deo2026_mosaic` (done), `rigottithompson2026_preparatory` (done), `kunz2025_inner_speech` (done), `gusman2026_anthropomorphicity` (done), `deo2024_bimanual` (done), `willsey2024_finger` (done)
 3. `falcon_h2` and the Caltech sets (already NWB; torch_brain pipelines only)
 4. `fan2023_corp`, `willett2023_speech`, `jude2026_anarthria` + `jude2026_typing` (shared block format)
 5. The rest
