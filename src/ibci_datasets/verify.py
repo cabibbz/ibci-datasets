@@ -35,9 +35,11 @@ Calibration (scoping/scripts/calibrate_consensus.py, November 2026): 1,215 T15 c
 (Card 2024 vs itself, 990 pairs; Singer-Clark 2025 and Srinivasan 2026 vs Card, 225), point
 estimates only, thresholds chosen on the same data. No false verdicts; 483 correct ones
 (462 within 120 days, 21 undated), all for correct claimed orders. 90 of the reference
-answers (Srinivasan) are themselves inferred, and the rule has not been shown to detect a
-known mismatch in real data. In a later review, unrelated data (Deo 2026 T16 labelled as
-T15) gave no confident verdict against any of 45 Card sessions. All of this is T15.
+answers (Srinivasan) are themselves inferred. In a later review, unrelated data (Deo 2026 T16
+labelled as T15) gave no confident verdict against any of 45 Card sessions. All of this is
+T15. The first real mismatch it found came later and outside the calibration: Willsey 2024's
+2023-04-13 files (T5, spike band power) have their two arrays swapped, which an independent
+check (per-electrode power levels) confirms; see ERRATA.md.
 
 The "claimed order trails the best" numbers are diagnostics, not a test. An earlier version
 rejected the claimed order when it trailed by >= 0.03 under both scorings; review showed
