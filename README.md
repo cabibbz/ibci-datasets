@@ -8,7 +8,7 @@ About two dozen human Utah-array BCI datasets are public, almost all from the Br
 - **A Dryad client** that handles tokens, resumes interrupted downloads and checks SHA-256 digests.
 - **Readers** that parse each release once into a common `Recording`, and **writers** that turn a `Recording` into NWB or a torch_brain `Data` file.
 
-> Status: pre-alpha. Seven readers, each run on the full real release from Dryad (November 2026): Card 2024 (Brain-to-Text '25), Singer-Clark 2025 (cursor), Srinivasan 2026 (speech modes), Pun 2024 (MINDFUL), Deo 2026 (whole-body mosaic, six participants), Rigotti-Thompson 2026 (preparatory activity) and Kunz 2025 (inner speech, four participants). NWB output is bit-identical to the source arrays and passes nwbinspector apart from fields the releases lack (subject age; some dates and institutions). Release discrepancies, including T15 releases whose electrode order differs from Card 2024's, are in [ERRATA.md](ERRATA.md).
+> Status: pre-alpha. Eight readers, each run on the full real release from Dryad (November-December 2026): Card 2024 (Brain-to-Text '25), Singer-Clark 2025 (cursor), Srinivasan 2026 (speech modes), Pun 2024 (MINDFUL), Deo 2026 (whole-body mosaic, six participants), Rigotti-Thompson 2026 (preparatory activity), Kunz 2025 (inner speech, four participants) and Deo 2024 (bimanual cursor control). NWB output is bit-identical to the source arrays and passes nwbinspector apart from fields the releases lack (subject age; some dates and institutions). Release discrepancies, including T15 releases whose electrode order differs from Card 2024's, are in [ERRATA.md](ERRATA.md).
 
 For implanted-BCI datasets, benchmarks and decoders beyond the ones read here, see [Awesome Intracortical BCI](https://github.com/cabibbz/awesome-intracortical-bci).
 
@@ -73,6 +73,7 @@ Generated with `ibci list --markdown`. "torch_brain: draft" means an unmerged pi
 | [kunz2025_inner_speech](https://datadryad.org/dataset/doi:10.5061/dryad.gf1vhhn1j) | [paper](https://doi.org/10.1016/j.cell.2025.06.015) | T12, T15, T16, T17 | 10.80 | 10-20 | continuous | yes | none |
 | [rigottithompson2026_preparatory](https://datadryad.org/dataset/doi:10.5061/dryad.brv15dvr9) | [paper](https://doi.org/10.1016/j.cub.2026.07.040) | T5, T11, T16 | 1.54 | 10-20 | trials | yes | none |
 | [card2024_speech](https://datadryad.org/dataset/doi:10.5061/dryad.dncjsxm85) | [paper](https://doi.org/10.1056/NEJMoa2314132) | T15 | 11.59 | 20 | trials | yes | draft |
+| [deo2024_bimanual](https://datadryad.org/dataset/doi:10.5061/dryad.sn02v6xbb) | [paper](https://doi.org/10.1038/s41598-024-51617-3) | T5 | 0.14 | 20 | continuous | yes | none |
 | [deo2026_mosaic](https://datadryad.org/dataset/doi:10.5061/dryad.mpg4f4rg5) | [paper](https://doi.org/10.1038/s41586-026-10653-x) | T5, T11, T12, T15, T16, T17 | 0.38 | 20 | continuous | yes | none |
 | [pun2024_instability](https://datadryad.org/dataset/doi:10.5061/dryad.n2z34tn5s) | [paper](https://doi.org/10.1038/s42003-024-06784-4) | T5, T11 | 0.41 | 20 | continuous | yes | none |
 | [singerclark2025_cursor](https://datadryad.org/dataset/doi:10.5061/dryad.prr4xgxzq) | [paper](https://doi.org/10.1088/1741-2552/add0e5) | T15 | 1.47 | 10 | continuous | yes | none |
@@ -88,7 +89,6 @@ Generated with `ibci list --markdown`. "torch_brain: draft" means an unmerged pi
 | [wilson2025_recalibration](https://datadryad.org/dataset/doi:10.5061/dryad.1jwstqk6g) | [paper](https://doi.org/10.1038/s41551-025-01536-z) | T5 | 1.69 | ? | continuous | planned | none |
 | [caltech_finger_rl](https://dandiarchive.org/dandiset/000252) | [paper](https://doi.org/10.1101/2022.12.07.22283227) | P1, N1 | 0.04 | ? | units | planned | none |
 | [caltech_ppc_finger](https://dandiarchive.org/dandiset/000147) | [paper](https://doi.org/10.7554/eLife.74478) | P1 | 0.08 | ? | units | planned | none |
-| [deo2024_bimanual](https://datadryad.org/dataset/doi:10.5061/dryad.sn02v6xbb) | [paper](https://doi.org/10.1038/s41598-024-51617-3) | T5 | 0.14 | 20 | trials | planned | none |
 | [falcon_h2](https://dandiarchive.org/dandiset/000950) | [paper](https://doi.org/10.1101/2024.09.15.613126) | T5 | 1.22 | 20 | trials | planned | none |
 | [fan2023_corp](https://datadryad.org/dataset/doi:10.5061/dryad.hqbzkh1p6) | [paper](https://doi.org/10.52202/075280-1831) | T5 | 3.57 | 20 | trials | planned | none |
 | [gusman2026_anthropomorphicity](https://datadryad.org/dataset/doi:10.5061/dryad.37pvmcw08) | [paper](https://doi.org/10.1073/pnas.2537457123) | T11, T17 | 0.23 | 20 | units | planned | none |
@@ -102,7 +102,7 @@ Not included: Caltech dandiset 000401 (empty), and Paulk et al.'s acute human Ne
 Readers are added smallest and best-documented first:
 
 1. `card2024_speech` (done)
-2. `singerclark2025_cursor` (done), `srinivasan2026_speech_modes` (done), `pun2024_instability` (done), `deo2026_mosaic` (done), `rigottithompson2026_preparatory` (done), `kunz2025_inner_speech` (done), `gusman2026_anthropomorphicity`, `deo2024_bimanual`, `willsey2024_finger`
+2. `singerclark2025_cursor` (done), `srinivasan2026_speech_modes` (done), `pun2024_instability` (done), `deo2026_mosaic` (done), `rigottithompson2026_preparatory` (done), `kunz2025_inner_speech` (done), `gusman2026_anthropomorphicity`, `deo2024_bimanual` (done), `willsey2024_finger`
 3. `falcon_h2` and the Caltech sets (already NWB; torch_brain pipelines only)
 4. `fan2023_corp`, `willett2023_speech`, `jude2026_anarthria` + `jude2026_typing` (shared block format)
 5. The rest

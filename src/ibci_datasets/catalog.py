@@ -118,8 +118,11 @@ DATASETS: tuple[Dataset, ...] = (
              "T17.mat is MATLAB v7.3. Participants C1/C2 are hosted separately on DABI.",
        paper_doi="doi:10.1038/s41586-026-10653-x"),
     _D("deo2024_bimanual", "Deo 2024 bimanual cursor control",
-       ("T5",), "dryad", "doi:10.5061/dryad.sn02v6xbb", "CC0-1.0", 0.14, "20", None,
-       "trials", "d-r-deo/bimanualBCI", "S",
+       ("T5",), "dryad", "doi:10.5061/dryad.sn02v6xbb", "CC0-1.0", 0.14, "20", "-3.5 RMS",
+       "continuous", "d-r-deo/bimanualBCI", "S", reader="deo2024",
+       notes="13 sessions, one .mat each; whole blocks with goCue / delay / move trial markers, not "
+             "trial epochs. Arrays are not named; the first trial of each unimanual-only block is "
+             "labelled bimanual (see ERRATA.md).",
        paper_doi="doi:10.1038/s41598-024-51617-3"),
     _D("willsey2024_finger", "Willsey 2025 finger decoding and quadcopter control",
        ("T5",), "dryad", "doi:10.5061/dryad.1jwstqk4f", "CC0-1.0", 0.18, None, None,
