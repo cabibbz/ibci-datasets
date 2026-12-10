@@ -28,10 +28,13 @@ Findings from the data, beyond the readme (checked on all 13 files):
 * Bin size: closed-loop move periods are capped at 499 bins (1,078 trials at exactly 499,
   at most 3 at any value from 480 to 498): 9.98 s, the readme's 10 s timeout at 20 ms bins.
   The release has no success flag; ``at_time_limit`` marks those trials.
-* In every open-loop trial the cursor path is a straight line to the target (prescribed
-  motion, as documented). The cursor starts moving 10-11 bins (200-220 ms) after the go
-  bin, except on 2021-06-02, where it starts at the go bin. In closed-loop blocks the
-  cursors move during the delay too.
+* On 12 of 13 sessions, open-loop cursor paths are straight lines to the target
+  (prescribed motion, as documented); the cursor starts moving 10-12 bins (200-240 ms)
+  after the go bin, and on 9 sessions about a third of trials still move in the 1-2 bins
+  after the move window. On 2021-06-02 the cursor starts at the go bin and keeps moving for
+  up to 27 bins after the window in every open-loop trial, and some paths are not straight:
+  that day's move windows end before the cursor arrives. In closed-loop blocks the cursors move during the
+  delay too.
 * Targets switch to the next trial's 2 bins (40 ms) before the delay window that
   ``durationBinnedDelay`` gives, in every trial; each block also starts 2 bins before its
   first delay. The readme counts those bins as inter-trial; the trial table follows the
@@ -43,8 +46,9 @@ Findings from the data, beyond the readme (checked on all 13 files):
   -100) and moves both cursors. One more ``Bi`` label in a unimanual-only block
   (2021-09-29 block 20, trial 13) has the right cursor already on its target. Labels are
   kept as released; ``block_trial`` identifies trial 0.
-* Four files (09-27, 09-29, 10-11, 10-13) store their blocks grouped by condition, not in
-  block-number order, so rows are not in recording order across blocks.
+* Four files (09-27, 09-29, 10-11, 10-13) do not store their blocks in block-number order,
+  so rows are not in recording order across blocks. The reader returns blocks in
+  block-number order.
 * Cursor positions clip at x = +-960 and y = +-540 in closed-loop blocks, so positions are
   probably pixels on a 1920 x 1080 screen centred on 0 (the readme gives no unit). Targets
   lie within +-300.
@@ -233,7 +237,7 @@ def read_file(path: str | Path) -> list[Recording]:
     ch = channels()
 
     recs = []
-    for b in dict.fromkeys(block.tolist()):  # file order (grouped by condition in some files)
+    for b in sorted(set(block.tolist())):  # block-number order; some files store blocks out of order
         rows = np.flatnonzero(block == b)
         r0, r1 = int(rows[0]), int(rows[-1]) + 1
         if len(rows) != r1 - r0:
@@ -259,8 +263,8 @@ def read_file(path: str | Path) -> list[Recording]:
                 },
                 descriptions={
                     "move_type": "Movement type as released: UniR (right cursor only), UniL (left cursor "
-                                 "only) or Bi (both). In blocks the readme lists as unimanual only, trial 0 "
-                                 "is labelled Bi and moves both cursors from their start positions",
+                                 "only) or Bi (both). In open-loop blocks the readme lists as unimanual only, "
+                                 "trial 0 is labelled Bi and moves both cursors from their start positions",
                     "move_type_id": "moveType as released (1 UniR, 2 UniL, 3 Bi)",
                     "go_time": "Go cue: start of the move period (delay before it, move from it)",
                     "block_trial": "Trial number within the block, from 0",

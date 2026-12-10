@@ -29,16 +29,17 @@ def _closed_loop(seed=0):
     color[:, 1:] = 0
     targets = np.tile(np.array(REST, np.float32), (m, 1))
     est = np.tile(np.array(REST, np.float32), (m, 1))
+    # As in the release, each new target appears about 10 ms before hand_color turns 2.
     # trial 1: [0, 2000) ms, thumb flexion to 0.9, reached and held for the last 600 ms -> success
     color[0:2000, 0] = 2
-    targets[0:2010] = [0.9, 0.5, 0.5, 0.5, 0.5, 0.5]
-    est[1400:2010, 0] = 0.88
+    targets[0:2000] = [0.9, 0.5, 0.5, 0.5, 0.5, 0.5]
+    est[1400:2000, 0] = 0.88
     # 10 ms at 1, then trial 2: [2010, 5010), index-middle to 0.2, never reached -> failure
     color[2010:5010, 0] = 2
-    targets[2010:5020] = [0.5, 0.5, 0.2, 0.2, 0.5, 0.5]
+    targets[2000:5010] = [0.5, 0.5, 0.2, 0.2, 0.5, 0.5]
     # trial 3 runs to the end of the stream -> truncated
     color[5020:, 0] = 2
-    targets[5020:] = [0.5, 0.5, 0.5, 0.5, 0.8, 0.8]
+    targets[5010:] = [0.5, 0.5, 0.5, 0.5, 0.8, 0.8]
     return {
         "binnedNeural_hlfp": hlfp,
         "binnedNeural_redisClock": redis[:, None],
@@ -226,3 +227,36 @@ def test_nwb_roundtrip(willsey_root, tmp_path):
 def test_provenance_names_the_paper(willsey_root):
     for rec in willsey2024.read(willsey_root):
         assert rec.provenance["doi"] == catalog.get("willsey2024_finger").paper_doi
+
+
+def test_success_needs_exactly_the_hold_time(tmp_path):
+    # Inside the target for exactly the last 500 samples (1 ms each) of trial 1, and outside
+    # at the sample 500 ms before its end: the hold is complete, so the trial succeeds.
+    d = _closed_loop()
+    d["binned_taskOutput_stream_estimated"][:1500, 0] = 0.5
+    d["binned_taskOutput_stream_estimated"][1500:2000, 0] = 0.88
+    path = tmp_path / "20230309" / "RedisMat" / "t5_t5.2023.03.09_Data_RedisMat_20230309_150822_(18).mat"
+    _write(path, d)
+    assert list(willsey2024.read_file(path).trials.columns["success"]) == [True, False, False]
+    # one sample short of the hold: failure
+    d["binned_taskOutput_stream_estimated"][1500, 0] = 0.5
+    _write(path, d)
+    assert list(willsey2024.read_file(path).trials.columns["success"]) == [False, False, False]
+
+
+def test_streams_sampled_at_last_sample_at_or_before_each_bin(tmp_path):
+    # A ramp stream (value = sample index, 1 ms apart) makes the expected value at each bin
+    # plain arithmetic: index = bin Redis time - stream start, NaN before the start and after the end.
+    d = _closed_loop()
+    m = len(d["binned_taskOutput_stream_redis_clock"].ravel())
+    d["binned_taskOutput_stream_estimated"][:, 0] = np.arange(m, dtype=np.float32)
+    path = tmp_path / "20230309" / "RedisMat" / "t5_t5.2023.03.09_Data_RedisMat_20230309_150822_(18).mat"
+    _write(path, d)
+    rec = willsey2024.read_file(path)
+    pos = {s.name: s for s in rec.behavior}["finger_position"].data[:, 0]
+    redis = d["binnedNeural_redisClock"].ravel()[12:].astype(np.int64)   # the 12 short bins are dropped
+    t0 = int(d["binned_taskOutput_stream_redis_clock"].ravel()[0])
+    expected = (redis - t0).astype(float)
+    expected[(redis < t0) | (redis - t0 > m - 1)] = np.nan
+    np.testing.assert_array_equal(pos, expected)
+

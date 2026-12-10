@@ -64,9 +64,10 @@ def _by_id(root):
     return {r.session_id: r for r in deo2024.read(root)}
 
 
-def test_files_in_date_order_and_blocks_in_file_order(deo24_root):
+def test_files_in_date_order_and_blocks_in_block_number_order(deo24_root):
+    # the 09-13 fixture stores block 12 before block 1, as some release files do
     assert [r.session_id for r in deo2024.read(deo24_root)] == [
-        "t5_2021-06-02_block12", "t5_2021-09-13_block12", "t5_2021-09-13_block01"]
+        "t5_2021-06-02_block12", "t5_2021-09-13_block01", "t5_2021-09-13_block12"]
 
 
 def test_features_channels_and_behaviour(deo24_root):

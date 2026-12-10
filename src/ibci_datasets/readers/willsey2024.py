@@ -24,19 +24,21 @@ One zip, ``FingerDecodingQuadcopterData.zip``, under ``Data/``:
 Findings from the data, beyond the README (checked on all 60 neural files):
 
 * **Bins are 50 ms** (not stated in the README): ``binnedNeural_xpcClock`` steps by exactly
-  50 ms after the start of every file; the Redis clock by 49-51 ms. The companion notebook
+  50 ms after the start of every file; the Redis clock by 45-55 ms (99.6% within 49-51). The notebook
   also uses ``dt = 0.05``.
-* **Each file starts with about 80 bins 20 ms apart** (then, in some files, one 30, 40 or
-  60 ms step), whose ``hlfp`` is 0.37-0.41 times the rest (per-file medians): ``hlfp`` is
+* **Each file starts with about 80 bins 20 ms apart** (then, in some files, one 10, 30, 40
+  or 60 ms step), whose ``hlfp`` is 0.37-0.41 times the rest (per-file medians): ``hlfp`` is
   summed over each bin, so these are shorter bins (a 40 ms transition bin holds about 0.8
-  times). The clocks therefore mark bin ends. These bins come before the task streams start,
-  and the notebook drops "the first 80 samples" as noisy. The reader starts each Recording
+  times). The clocks therefore mark bin ends. These bins come before the task streams start;
+  the notebook drops "the first 80 samples" when z-scoring and otherwise cuts the neural
+  data to the task streams' time range, which removes them too. The reader starts each Recording
   at the first regular 50 ms bin (77-89 rows dropped per file, recorded in the provenance).
 * Columns 192-255 of ``hlfp`` are zero in every file (T5 has 192 electrodes; the decoders'
   masks are 1 x 256). The reader keeps columns 0-191.
 * The ``binned_taskOutput_stream_*`` fields are not on the neural bins despite the name:
   they run at about 1 kHz on the same Redis clock (84,000-424,000 samples against
-  1,500-6,900 neural bins per file) and start about 7.3 s after the neural data. The reader samples them at each
+  1,500-6,900 neural bins per file) and start about 7.3 s after the neural data in closed-loop
+  files and about 2.4 s after in open-loop files. The reader samples them at each
   neural bin's Redis time (the last sample at or before it, no interpolation; NaN outside the
   streams), as behaviour signals. The notebook interpolates linearly instead.
 * Index and middle, and ring and small, are identical in every sample (positions and
@@ -258,8 +260,9 @@ def read_file(path: str | Path) -> Recording | None:
         if est is None or hold is None or thr is None or cut:
             cols["success"].append(False)
         else:
-            # the notebook's criterion: inside every target for the last holdTime of the trial
-            lo = np.searchsorted(t_clock, t_clock[b - 1] - hold * 1000, side="left")
+            # the notebook's criterion: inside every target for the last holdTime of the trial,
+            # i.e. samples with t > t_end - holdTime (a 500-sample window at 1 kHz, not 501)
+            lo = np.searchsorted(t_clock, t_clock[b - 1] - hold * 1000, side="right")
             cols["success"].append(bool(np.all(np.abs(est[lo:b] - tg) < thr)))
     trials = None
     if starts:

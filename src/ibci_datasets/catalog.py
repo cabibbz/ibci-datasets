@@ -121,8 +121,8 @@ DATASETS: tuple[Dataset, ...] = (
        ("T5",), "dryad", "doi:10.5061/dryad.sn02v6xbb", "CC0-1.0", 0.14, "20", "-3.5 RMS",
        "continuous", "d-r-deo/bimanualBCI", "S", reader="deo2024",
        notes="13 sessions, one .mat each; whole blocks with goCue / delay / move trial markers, not "
-             "trial epochs. Arrays are not named; the first trial of each unimanual-only block is "
-             "labelled bimanual (see ERRATA.md).",
+             "trial epochs. Arrays are not named; the first trial of each open-loop unimanual-only "
+             "block is labelled bimanual (see ERRATA.md).",
        paper_doi="doi:10.1038/s41598-024-51617-3"),
     _D("willsey2024_finger", "Willsey 2025 finger decoding and quadcopter control",
        ("T5",), "dryad", "doi:10.5061/dryad.1jwstqk4f", "CC0-1.0", 0.18, "50", None,

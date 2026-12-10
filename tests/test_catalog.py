@@ -59,3 +59,15 @@ def test_readme_table_matches_catalog():
 
     readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
     assert catalog.as_markdown() in readme, "regenerate the README table with `ibci list --markdown`"
+
+
+def test_every_reader_records_its_paper_doi():
+    # Each reader must write the catalog's paper DOI into provenance; the per-reader tests check
+    # the emitted value, this one makes sure a new reader cannot leave it out.
+    import inspect
+
+    for d in catalog.DATASETS:
+        if d.reader:
+            src = inspect.getsource(importlib.import_module(f"ibci_datasets.readers.{d.reader}"))
+            assert f'"doi": "{d.paper_doi}"' in src, d.id
+
