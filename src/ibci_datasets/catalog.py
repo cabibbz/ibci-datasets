@@ -125,9 +125,11 @@ DATASETS: tuple[Dataset, ...] = (
              "labelled bimanual (see ERRATA.md).",
        paper_doi="doi:10.1038/s41598-024-51617-3"),
     _D("willsey2024_finger", "Willsey 2025 finger decoding and quadcopter control",
-       ("T5",), "dryad", "doi:10.5061/dryad.1jwstqk4f", "CC0-1.0", 0.18, None, None,
-       "continuous", "WillseyBCILab/BCI_Finger_Decoding_Quadcopter", "S",
-       notes="Skip the PyTorch .pt decoders.",
+       ("T5",), "dryad", "doi:10.5061/dryad.1jwstqk4f", "CC0-1.0", 0.18, "50", None,
+       "continuous", "WillseyBCILab/BCI_Finger_Decoding_Quadcopter", "S", reader="willsey2024",
+       notes="Spike band power only, 50 ms bins (from the xPC clock; the README gives none), after ~80 "
+             "leading 20 ms bins per file. Task streams are ~1 kHz, not on the neural bins. The "
+             "quadcopter file has no neural data. Skip the PyTorch .pt decoders.",
        paper_doi="doi:10.1038/s41591-024-03341-8"),
     _D("rigottithompson2026_preparatory", "Rigotti-Thompson 2026 preparatory activity",
        ("T5", "T11", "T16"), "dryad", "doi:10.5061/dryad.brv15dvr9", "CC0-1.0", 1.54, "10-20",
