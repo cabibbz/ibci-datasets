@@ -10,6 +10,8 @@ About two dozen human Utah-array BCI datasets are public, almost all from the Br
 
 > Status: pre-alpha. Seven readers, each run on the full real release from Dryad (November 2026): Card 2024 (Brain-to-Text '25), Singer-Clark 2025 (cursor), Srinivasan 2026 (speech modes), Pun 2024 (MINDFUL), Deo 2026 (whole-body mosaic, six participants), Rigotti-Thompson 2026 (preparatory activity) and Kunz 2025 (inner speech, four participants). NWB output is bit-identical to the source arrays and passes nwbinspector apart from fields the releases lack (subject age; some dates and institutions). Release discrepancies, including T15 releases whose electrode order differs from Card 2024's, are in [ERRATA.md](ERRATA.md).
 
+For implanted-BCI datasets, benchmarks and decoders beyond the ones read here, see [Awesome Intracortical BCI](https://github.com/cabibbz/awesome-intracortical-bci).
+
 ## Install
 
 ```bash
