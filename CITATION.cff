@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this package, please cite the original paper and data record of every dataset you read with it (`ibci info <dataset>` prints both). You can also cite the package as below."
+title: "ibci-datasets: readers for public human intracortical BCI datasets"
+type: software
+authors:
+  - alias: cabibbz
+repository-code: "https://github.com/cabibbz/ibci-datasets"
+license: MIT
+keywords:
+  - brain-computer interface
+  - intracortical
+  - NWB
+  - torch_brain
+  - Dryad

@@ -1,0 +1,18 @@
+name: Data problem or errata
+description: A release's files differ from their documentation, or something in ERRATA.md is wrong.
+labels: ["errata"]
+body:
+  - type: input
+    id: dataset
+    attributes:
+      label: Dataset
+      description: The catalog id (see `ibci list`) and the file names involved.
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: What you found
+      description: What the documentation says, what the files contain, and how you checked. If you are one of the dataset's authors, please say so.
+    validations:
+      required: true

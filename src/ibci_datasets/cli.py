@@ -27,9 +27,11 @@ def _cmd_info(args) -> int:
     d = catalog.get(args.dataset)
     for field in ("id", "title", "participants", "host", "source_id", "license", "size_gb",
                   "bin_ms", "threshold", "layout", "companion_repo", "effort", "reader",
-                  "torch_brain", "in_nwb", "notes"):
+                  "torch_brain", "in_nwb", "notes", "paper_doi"):
         print(f"{field:15s} {getattr(d, field)}")
     print(f"{'url':15s} {d.url}")
+    if d.paper_url:
+        print(f"{'paper_url':15s} {d.paper_url}")
     return 0
 
 

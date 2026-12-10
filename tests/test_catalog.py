@@ -46,3 +46,22 @@ def test_cli_convert_nwb(card_root, tmp_path, capsys):
                "--out", str(tmp_path / "nwb"), "--block-table", str(csv)])
     assert rc == 0
     assert len(list((tmp_path / "nwb").rglob("*.nwb"))) == 3
+
+
+def test_every_dataset_names_its_paper():
+    for d in catalog.DATASETS:
+        assert d.paper_doi and d.paper_doi.startswith("doi:10."), d.id
+        assert d.paper_url == "https://doi.org/" + d.paper_doi[4:]
+
+
+def test_reader_provenance_doi_matches_catalog():
+    # Readers that record the paper's DOI in provenance must agree with the catalog.
+    import inspect
+    import re
+
+    for d in catalog.DATASETS:
+        if not d.reader:
+            continue
+        src = inspect.getsource(importlib.import_module(f"ibci_datasets.readers.{d.reader}"))
+        for doi in re.findall(r'"doi": "(doi:[^"]+)"', src):
+            assert doi.lower() == d.paper_doi.lower(), (d.id, doi, d.paper_doi)

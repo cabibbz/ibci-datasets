@@ -1,0 +1,15 @@
+name: Dataset request
+description: Ask for a reader for a public human intracortical dataset.
+labels: ["dataset"]
+body:
+  - type: input
+    id: link
+    attributes:
+      label: Dataset link
+      description: The Dryad, DANDI, Zenodo or OpenNeuro landing page.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What you want to do with it

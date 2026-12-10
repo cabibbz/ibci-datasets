@@ -68,32 +68,32 @@ Releases differ in bin size (10 vs 20 ms), threshold (−3.5 vs −4.5 RMS) and 
 
 Generated with `ibci list --markdown`. "torch_brain: draft" means an unmerged pipeline exists on a brainsets branch.
 
-| Dataset | Participants | Size (GB) | Bin (ms) | Layout | Reader | torch_brain |
-| --- | --- | --- | --- | --- | --- | --- |
-| [kunz2025_inner_speech](https://datadryad.org/dataset/doi:10.5061/dryad.gf1vhhn1j) | T12, T15, T16, T17 | 10.80 | 10-20 | continuous | yes | none |
-| [rigottithompson2026_preparatory](https://datadryad.org/dataset/doi:10.5061/dryad.brv15dvr9) | T5, T11, T16 | 1.54 | 10-20 | trials | yes | none |
-| [card2024_speech](https://datadryad.org/dataset/doi:10.5061/dryad.dncjsxm85) | T15 | 11.59 | 20 | trials | yes | draft |
-| [deo2026_mosaic](https://datadryad.org/dataset/doi:10.5061/dryad.mpg4f4rg5) | T5, T11, T12, T15, T16, T17 | 0.38 | 20 | continuous | yes | none |
-| [pun2024_instability](https://datadryad.org/dataset/doi:10.5061/dryad.n2z34tn5s) | T5, T11 | 0.41 | 20 | continuous | yes | none |
-| [singerclark2025_cursor](https://datadryad.org/dataset/doi:10.5061/dryad.prr4xgxzq) | T15 | 1.47 | 10 | continuous | yes | none |
-| [srinivasan2026_speech_modes](https://datadryad.org/dataset/doi:10.5061/dryad.2547d7x5w) | T15, T16 | 2.47 | 10 | trials | yes | none |
-| [gusman2025_drag_drop](https://datadryad.org/dataset/doi:10.5061/dryad.98sf7m0v1) | T11, T5 | 8.23 | 20 | continuous | planned | none |
-| [hahn2026_arrays](https://datadryad.org/dataset/doi:10.5061/dryad.x0k6djj1h) | T2, T3, T5, T6, T7, T8, T9, T10, T11 | 84.73 | 10 | continuous | planned | none |
-| [jude2026_anarthria](https://datadryad.org/dataset/doi:10.5061/dryad.vq83bk481) | T17 | 18.98 | 10 | continuous | planned | none |
-| [jude2026_typing](https://datadryad.org/dataset/doi:10.5061/dryad.cz8w9gjjk) | T17, T18 | 38.02 | 10 | continuous | planned | none |
-| [vargasirwin2025_gestures](https://datadryad.org/dataset/doi:10.5061/dryad.cvdncjtcq) | T11, T5 | 1.72 | 20 | trials | planned | none |
-| [wairagkar2025_voice](https://datadryad.org/dataset/doi:10.5061/dryad.2280gb64f) | T15 | 26.87 | 10 | trials | planned | none |
-| [willett2021_handwriting](https://datadryad.org/dataset/doi:10.5061/dryad.wh70rxwmv) | T5 | 1.41 | 10 | trials | planned | none |
-| [willett2023_speech](https://datadryad.org/dataset/doi:10.5061/dryad.x69p8czpq) | T12 | 80.44 | 20 | trials | planned | draft |
-| [wilson2025_recalibration](https://datadryad.org/dataset/doi:10.5061/dryad.1jwstqk6g) | T5 | 1.69 | ? | continuous | planned | none |
-| [caltech_finger_rl](https://dandiarchive.org/dandiset/000252) | P1, N1 | 0.04 | ? | units | planned | none |
-| [caltech_ppc_finger](https://dandiarchive.org/dandiset/000147) | P1 | 0.08 | ? | units | planned | none |
-| [deo2024_bimanual](https://datadryad.org/dataset/doi:10.5061/dryad.sn02v6xbb) | T5 | 0.14 | 20 | trials | planned | none |
-| [falcon_h2](https://dandiarchive.org/dandiset/000950) | T5 | 1.22 | 20 | trials | planned | none |
-| [fan2023_corp](https://datadryad.org/dataset/doi:10.5061/dryad.hqbzkh1p6) | T5 | 3.57 | 20 | trials | planned | none |
-| [gusman2026_anthropomorphicity](https://datadryad.org/dataset/doi:10.5061/dryad.37pvmcw08) | T11, T17 | 0.23 | 20 | units | planned | none |
-| [willsey2024_finger](https://datadryad.org/dataset/doi:10.5061/dryad.1jwstqk4f) | T5 | 0.18 | ? | continuous | planned | none |
-| [falcon_h1](https://dandiarchive.org/dandiset/000954) | HumanPitt | 0.10 | 20 | continuous | planned | merged |
+| Dataset | Paper | Participants | Size (GB) | Bin (ms) | Layout | Reader | torch_brain |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [kunz2025_inner_speech](https://datadryad.org/dataset/doi:10.5061/dryad.gf1vhhn1j) | [paper](https://doi.org/10.1016/j.cell.2025.06.015) | T12, T15, T16, T17 | 10.80 | 10-20 | continuous | yes | none |
+| [rigottithompson2026_preparatory](https://datadryad.org/dataset/doi:10.5061/dryad.brv15dvr9) | [paper](https://doi.org/10.1016/j.cub.2026.07.040) | T5, T11, T16 | 1.54 | 10-20 | trials | yes | none |
+| [card2024_speech](https://datadryad.org/dataset/doi:10.5061/dryad.dncjsxm85) | [paper](https://doi.org/10.1056/NEJMoa2314132) | T15 | 11.59 | 20 | trials | yes | draft |
+| [deo2026_mosaic](https://datadryad.org/dataset/doi:10.5061/dryad.mpg4f4rg5) | [paper](https://doi.org/10.1038/s41586-026-10653-x) | T5, T11, T12, T15, T16, T17 | 0.38 | 20 | continuous | yes | none |
+| [pun2024_instability](https://datadryad.org/dataset/doi:10.5061/dryad.n2z34tn5s) | [paper](https://doi.org/10.1038/s42003-024-06784-4) | T5, T11 | 0.41 | 20 | continuous | yes | none |
+| [singerclark2025_cursor](https://datadryad.org/dataset/doi:10.5061/dryad.prr4xgxzq) | [paper](https://doi.org/10.1088/1741-2552/add0e5) | T15 | 1.47 | 10 | continuous | yes | none |
+| [srinivasan2026_speech_modes](https://datadryad.org/dataset/doi:10.5061/dryad.2547d7x5w) | [paper](https://doi.org/10.1038/s41467-026-71284-4) | T15, T16 | 2.47 | 10 | trials | yes | none |
+| [gusman2025_drag_drop](https://datadryad.org/dataset/doi:10.5061/dryad.98sf7m0v1) | [paper](https://doi.org/10.1088/1741-2552/adb180) | T11, T5 | 8.23 | 20 | continuous | planned | none |
+| [hahn2026_arrays](https://datadryad.org/dataset/doi:10.5061/dryad.x0k6djj1h) | [paper](https://doi.org/10.1038/s41591-026-04530-3) | T2, T3, T5, T6, T7, T8, T9, T10, T11 | 84.73 | 10 | continuous | planned | none |
+| [jude2026_anarthria](https://datadryad.org/dataset/doi:10.5061/dryad.vq83bk481) | [paper](https://doi.org/10.1016/j.celrep.2026.117162) | T17 | 18.98 | 10 | continuous | planned | none |
+| [jude2026_typing](https://datadryad.org/dataset/doi:10.5061/dryad.cz8w9gjjk) | [paper](https://doi.org/10.1038/s41593-026-02218-y) | T17, T18 | 38.02 | 10 | continuous | planned | none |
+| [vargasirwin2025_gestures](https://datadryad.org/dataset/doi:10.5061/dryad.cvdncjtcq) | [paper](https://doi.org/10.1038/s42003-025-08557-z) | T11, T5 | 1.72 | 20 | trials | planned | none |
+| [wairagkar2025_voice](https://datadryad.org/dataset/doi:10.5061/dryad.2280gb64f) | [paper](https://doi.org/10.1038/s41586-025-09127-3) | T15 | 26.87 | 10 | trials | planned | none |
+| [willett2021_handwriting](https://datadryad.org/dataset/doi:10.5061/dryad.wh70rxwmv) | [paper](https://doi.org/10.1038/s41586-021-03506-2) | T5 | 1.41 | 10 | trials | planned | none |
+| [willett2023_speech](https://datadryad.org/dataset/doi:10.5061/dryad.x69p8czpq) | [paper](https://doi.org/10.1038/s41586-023-06377-x) | T12 | 80.44 | 20 | trials | planned | draft |
+| [wilson2025_recalibration](https://datadryad.org/dataset/doi:10.5061/dryad.1jwstqk6g) | [paper](https://doi.org/10.1038/s41551-025-01536-z) | T5 | 1.69 | ? | continuous | planned | none |
+| [caltech_finger_rl](https://dandiarchive.org/dandiset/000252) | [paper](https://doi.org/10.1101/2022.12.07.22283227) | P1, N1 | 0.04 | ? | units | planned | none |
+| [caltech_ppc_finger](https://dandiarchive.org/dandiset/000147) | [paper](https://doi.org/10.7554/eLife.74478) | P1 | 0.08 | ? | units | planned | none |
+| [deo2024_bimanual](https://datadryad.org/dataset/doi:10.5061/dryad.sn02v6xbb) | [paper](https://doi.org/10.1038/s41598-024-51617-3) | T5 | 0.14 | 20 | trials | planned | none |
+| [falcon_h2](https://dandiarchive.org/dandiset/000950) | [paper](https://doi.org/10.1101/2024.09.15.613126) | T5 | 1.22 | 20 | trials | planned | none |
+| [fan2023_corp](https://datadryad.org/dataset/doi:10.5061/dryad.hqbzkh1p6) | [paper](https://doi.org/10.52202/075280-1831) | T5 | 3.57 | 20 | trials | planned | none |
+| [gusman2026_anthropomorphicity](https://datadryad.org/dataset/doi:10.5061/dryad.37pvmcw08) | [paper](https://doi.org/10.1073/pnas.2537457123) | T11, T17 | 0.23 | 20 | units | planned | none |
+| [willsey2024_finger](https://datadryad.org/dataset/doi:10.5061/dryad.1jwstqk4f) | [paper](https://doi.org/10.1038/s41591-024-03341-8) | T5 | 0.18 | ? | continuous | planned | none |
+| [falcon_h1](https://dandiarchive.org/dandiset/000954) | [paper](https://doi.org/10.1101/2024.09.15.613126) | HumanPitt | 0.10 | 20 | continuous | planned | merged |
 
 Not included: Caltech dandiset 000401 (empty), and Paulk et al.'s acute human Neuropixels recordings (raw broadband, no BCI task).
 
@@ -149,4 +149,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). In short: a reader is one module in `src
 
 ## Citing the data
 
-Cite the original paper and Dryad record of every dataset you use; each `Recording` carries both in its provenance. The data are CC0 or CC-BY-4.0. This package is MIT-licensed.
+Cite the original paper and Dryad record of every dataset you use: `ibci info <dataset>` prints both, and each `Recording` carries both in its provenance. The data are CC0 or CC-BY-4.0. This package is MIT-licensed.
