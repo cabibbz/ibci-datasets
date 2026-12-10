@@ -5,6 +5,11 @@ attribute per feature (e.g. ``neural.threshold_crossings``, shape (T, C)), times
 bin centres and a domain of one interval per trial. Irregular rather than regular,
 because trial-concatenated releases have gaps between trials.
 
+Sorted units follow torch_brain's spiking pipelines: ``spikes`` (timestamps and
+``unit_index``, time-sorted) and ``units`` (``id`` and the per-unit columns), plus
+``binned_units`` for the release's binned rates. A units-only recording has no ``neural``
+or ``channels``, and its device's ``recording_tech`` is ``UTAH_ARRAY_SPIKES``.
+
 The release split becomes the recording's train/valid/test domain. Unlabeled test
 splits get an empty train/valid domain and keep their trials for inference only.
 """
@@ -48,17 +53,20 @@ def to_data(rec: Recording, brainset_id: str | None = None):
         half = rec.bin_size_s / 2
         domain = Interval(start=np.array([rec.timestamps[0] - half]), end=np.array([rec.timestamps[-1] + half]))
 
-    neural = IrregularTimeSeries(
-        timestamps=rec.timestamps.astype(np.float64),
-        domain=domain,
-        **{f.name: f.data.astype(np.float32) for f in rec.features},
-    )
-    channels = ArrayDict(
-        id=_utf8(rec.channels.ids),
-        array=_utf8(rec.channels.arrays),
-        location=_utf8(rec.channels.locations),
-    )
-    parts = dict(neural=neural, channels=channels, domain=domain)
+    parts = dict(domain=domain)
+    if rec.features or len(rec.channels):  # units-only recordings have neither
+        parts["neural"] = IrregularTimeSeries(
+            timestamps=rec.timestamps.astype(np.float64),
+            domain=domain,
+            **{f.name: f.data.astype(np.float32) for f in rec.features},
+        )
+        parts["channels"] = ArrayDict(
+            id=_utf8(rec.channels.ids),
+            array=_utf8(rec.channels.arrays),
+            location=_utf8(rec.channels.locations),
+        )
+    if rec.units is not None:
+        parts.update(_units(rec, domain, ArrayDict, IrregularTimeSeries))
     if rec.behavior:
         parts["behavior"] = IrregularTimeSeries(
             timestamps=rec.timestamps.astype(np.float64),
@@ -75,6 +83,7 @@ def to_data(rec: Recording, brainset_id: str | None = None):
     recording_date = None
     if rec.session_date is not None:
         recording_date = dt.datetime(rec.session_date.year, rec.session_date.month, rec.session_date.day)
+    tech = "UTAH_ARRAY_SPIKES" if rec.units is not None and not rec.features else "UTAH_ARRAY_THRESHOLD_CROSSINGS"
     data = Data(
         brainset=BrainsetDescription(
             id=brainset_id or rec.dataset_id,
@@ -85,8 +94,7 @@ def to_data(rec: Recording, brainset_id: str | None = None):
         ),
         subject=SubjectDescription(id=rec.participant_id, species="HOMO_SAPIENS"),
         session=SessionDescription(id=rec.session_id, recording_date=recording_date, task=rec.task),
-        device=DeviceDescription(id=f"{rec.participant_id}_arrays",
-                                 recording_tech="UTAH_ARRAY_THRESHOLD_CROSSINGS"),
+        device=DeviceDescription(id=f"{rec.participant_id}_arrays", recording_tech=tech),
         **parts,
     )
     empty = Interval(start=np.array([]), end=np.array([]))
@@ -94,6 +102,31 @@ def to_data(rec: Recording, brainset_id: str | None = None):
     for name in ("train", "valid", "test"):
         setattr(data, f"{name}_domain", domain if name == which else empty)
     return data
+
+
+def _units(rec: Recording, domain, ArrayDict, IrregularTimeSeries) -> dict:
+    """Sorted units the way torch_brain's spiking pipelines store them: ``spikes`` (all spike
+    times, time-sorted, with ``unit_index`` into ``units``) and ``units`` (``id`` plus the
+    per-unit columns). The release's binned rates, if any, go in ``binned_units``, columns in
+    ``units`` order."""
+    u = rec.units
+    trains = [np.asarray(s, dtype=np.float64) for s in u.spike_times]
+    spikes = IrregularTimeSeries(
+        timestamps=np.concatenate(trains) if trains else np.zeros(0),
+        unit_index=np.concatenate([np.full(len(s), i, dtype=np.int64) for i, s in enumerate(trains)])
+        if trains else np.zeros(0, dtype=np.int64),
+        domain=domain,
+    )
+    spikes.sort()
+    cols = {k: _utf8(v) if np.asarray(v).dtype.kind in "US" else np.asarray(v) for k, v in u.columns.items()}
+    out = {"spikes": spikes, "units": ArrayDict(id=_utf8(u.ids), **cols)}
+    if u.binned:
+        out["binned_units"] = IrregularTimeSeries(
+            timestamps=rec.timestamps.astype(np.float64),
+            domain=domain,
+            **{f.name: f.data.astype(np.float32) for f in u.binned},
+        )
+    return out
 
 
 def write(rec: Recording, out_dir: str | Path, brainset_id: str | None = None) -> Path:

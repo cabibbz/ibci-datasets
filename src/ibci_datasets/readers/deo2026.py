@@ -39,9 +39,9 @@ Findings from the data, beyond the README:
   not be resolved (near-ties against Srinivasan 2026, Rigotti-Thompson 2026 and Kunz 2025).
   See ERRATA.md.
 
-Not converted: sorted units (they come from the same electrodes; the schema has no units
-table yet), ``tx_blkMeanSub`` (derivable), and ``T12_control.opticalFlow`` (movie-frame
-clock). Participants C1 and C2 are hosted on DABI, not Dryad.
+Not converted: sorted units (they come from the same electrodes; ``Recording.units`` could
+hold them, but this reader does not fill it yet), ``tx_blkMeanSub`` (derivable), and
+``T12_control.opticalFlow`` (movie-frame clock). Participants C1 and C2 are hosted on DABI, not Dryad.
 """
 
 from __future__ import annotations

@@ -34,6 +34,12 @@ class Channels:
     def __len__(self) -> int:
         return len(self.ids)
 
+    @classmethod
+    def empty(cls) -> "Channels":
+        """No channels, for releases that hold sorted units only."""
+        e = np.array([], dtype=str)
+        return cls(ids=e, arrays=e.copy(), locations=e.copy())
+
 
 @dataclasses.dataclass
 class Feature:
@@ -56,6 +62,51 @@ class Signal:
     unit: str
     description: str
     components: tuple[str, ...] = ()  # names of the D columns, e.g. ("x", "y")
+
+
+@dataclasses.dataclass
+class Units:
+    """Spike-sorted units, kept apart from Channels (which are electrodes).
+
+    Releases often do not say which electrode a unit came from, so a unit refers to no
+    channel; what is known about it (brain area, its index in the release) goes in
+    ``columns``. ``binned`` holds the release's own binned versions of the units, if any,
+    as Features of shape (T, U) on the recording's timestamps, columns in unit order.
+    """
+
+    ids: np.ndarray  # (U,) str, unique within the recording, e.g. "6d-007"
+    spike_times: list[np.ndarray]  # U arrays, float64 seconds on the recording's timeline, sorted
+    columns: dict[str, np.ndarray] = dataclasses.field(default_factory=dict)  # each (U,)
+    descriptions: dict[str, str] = dataclasses.field(default_factory=dict)
+    binned: list[Feature] = dataclasses.field(default_factory=list)
+    description: str = ""  # how the units were sorted, in words
+    resolution: float | None = None  # smallest spike-time step in seconds, e.g. 1 / 30000
+
+    def __post_init__(self) -> None:
+        n = len(self.ids)
+        if self.resolution is not None and not self.resolution > 0:
+            raise ValueError("Units: resolution must be positive")
+        if len(set(np.asarray(self.ids).tolist())) != n:
+            raise ValueError("Units: ids must be unique")
+        if len(self.spike_times) != n:
+            raise ValueError(f"Units: {len(self.spike_times)} spike trains for {n} ids")
+        for uid, s in zip(np.asarray(self.ids).tolist(), self.spike_times):
+            if not isinstance(s, np.ndarray) or s.ndim != 1 or s.dtype != np.float64:
+                raise ValueError(f"Units: spike times of {uid!r} must be a 1-D float64 array")
+            if not np.all(np.isfinite(s)) or np.any(np.diff(s) < 0):
+                raise ValueError(f"Units: spike times of {uid!r} must be finite and sorted")
+        for k, v in self.columns.items():
+            if len(v) != n:
+                raise ValueError(f"Units: column {k!r} has {len(v)} rows, expected {n}")
+        names = [f.name for f in self.binned]
+        if len(set(names)) != len(names):
+            raise ValueError("Units: binned feature names must be unique")
+        for f in self.binned:
+            if f.data.ndim != 2 or f.data.shape[1] != n:
+                raise ValueError(f"Units: binned feature {f.name!r} has shape {f.data.shape}, expected (T, {n})")
+
+    def __len__(self) -> int:
+        return len(self.ids)
 
 
 @dataclasses.dataclass
@@ -100,12 +151,19 @@ class Recording:
     timeline: str = "continuous"  # "continuous" or "concatenated-trials"
     provenance: dict[str, Any] = dataclasses.field(default_factory=dict)
     behavior: list[Signal] = dataclasses.field(default_factory=list)
+    units: Units | None = None  # sorted units, if the release has them
 
     def __post_init__(self) -> None:
         t = len(self.timestamps)
         if t and np.any(np.diff(self.timestamps) <= 0):
             raise ValueError("Recording: timestamps must be strictly increasing")
         names = [f.name for f in self.features]
+        if self.units is not None:
+            for f in self.units.binned:
+                if f.data.shape[0] != t:
+                    raise ValueError(
+                        f"Recording: binned unit feature {f.name!r} has {f.data.shape[0]} rows, expected {t}")
+            names += [f.name for f in self.units.binned]  # written side by side, so names must differ
         if len(set(names)) != len(names):
             raise ValueError("Recording: feature names must be unique")
         for f in self.features:

@@ -2,12 +2,99 @@ import numpy as np
 import pytest
 
 from ibci_datasets.readers import card2024
+from ibci_datasets.schema import Channels, Feature, Recording, Trials, Units
 
 
 @pytest.fixture
 def train_rec(card_root):
     root, csv = card_root
     return card2024.read(root, block_table_csv=csv)[0]
+
+
+def _units_rec(with_channels=False):
+    """Three units over 1 s of 20 ms bins starting at 100 s: unit c never fires."""
+    t = 100.0 + 0.02 * (np.arange(50) + 0.5)
+    units = Units(
+        ids=np.array(["6d-001", "6v-001", "6v-002"]),
+        spike_times=[np.array([100.013, 100.5, 100.91]), np.array([100.2, 100.21]), np.array([], dtype=np.float64)],
+        columns={"area": np.array(["6d", "6v", "6v"]), "release_unit": np.array([1, 1, 2])},
+        descriptions={"area": "Cortical area"},
+        binned=[Feature("firing_rate", np.arange(150, dtype=np.float32).reshape(50, 3), "Hz", "Rates as released")],
+        description="Sorted single units",
+        resolution=1 / 30000,
+    )
+    ch, feats = Channels.empty(), []
+    if with_channels:
+        ch = Channels(np.array(["a-00", "a-01"]), np.array(["a", "a"]), np.array(["x", "x"]))
+        feats = [Feature("threshold_crossings", np.ones((50, 2), np.float32), "count", "tx")]
+    return Recording(
+        dataset_id="test", session_id="t17_units", participant_id="T17", split=None, bin_size_s=0.02,
+        timestamps=t, channels=ch, features=feats, units=units,
+        trials=Trials(start=np.array([100.1, 100.6]), end=np.array([100.4, 100.9]),
+                      columns={"grip": np.array(["Power", "Pinch"])}),
+        provenance={"doi": "doi:10.0/x", "source": "https://example.org/units"})
+
+
+@pytest.mark.parametrize("with_channels", [False, True])
+def test_nwb_units_roundtrip(tmp_path, with_channels):
+    pynwb = pytest.importorskip("pynwb")
+    from ibci_datasets.writers import nwb
+
+    rec = _units_rec(with_channels)
+    with pynwb.NWBHDF5IO(str(nwb.write(rec, tmp_path)), "r") as io:
+        f = io.read()
+        assert list(f.units["unit_name"][:]) == ["6d-001", "6v-001", "6v-002"]
+        assert list(f.units["area"][:]) == ["6d", "6v", "6v"] and list(f.units["release_unit"][:]) == [1, 1, 2]
+        assert f.units.description == "Sorted single units" and f.units.resolution == 1 / 30000
+        for i, s in enumerate(rec.units.spike_times):
+            got = np.asarray(f.units["spike_times"][i])
+            assert got.dtype == np.float64 and np.array_equal(got, s)
+        fr = f.processing["ecephys"]["firing_rate"]
+        np.testing.assert_array_equal(fr.data[:], rec.units.binned[0].data)
+        assert fr.rate == 50.0 and fr.starting_time == pytest.approx(100.01)
+        assert "Columns follow the units table" in fr.description
+        if with_channels:
+            assert len(f.electrodes) == 2 and "threshold_crossings" in f.processing["ecephys"].data_interfaces
+        else:
+            assert f.electrodes is None and not f.devices
+            assert list(f.processing["ecephys"].data_interfaces) == ["firing_rate"]
+
+
+def test_torch_brain_units_roundtrip(tmp_path):
+    pytest.importorskip("torch_brain")
+    import h5py
+    from torch_brain.data import Data
+    from ibci_datasets.writers import torch_brain as tb
+
+    rec = _units_rec()
+    path = tb.write(rec, tmp_path)
+    with h5py.File(path, "r") as f:
+        data = Data.from_hdf5(f, lazy=False)
+        assert data.device.recording_tech == "UTAH_ARRAY_SPIKES"
+        assert not hasattr(data, "neural") and not hasattr(data, "channels")
+        assert [x.decode() for x in data.units.id] == ["6d-001", "6v-001", "6v-002"]
+        assert [x.decode() for x in data.units.area] == ["6d", "6v", "6v"]
+        # all spikes, time-sorted, each pointing at its unit
+        np.testing.assert_array_equal(data.spikes.timestamps, [100.013, 100.2, 100.21, 100.5, 100.91])
+        np.testing.assert_array_equal(data.spikes.unit_index, [0, 1, 1, 0, 0])
+        np.testing.assert_array_equal(data.binned_units.firing_rate, rec.units.binned[0].data)
+        assert len(data.trials) == 2
+        # slicing keeps the spikes in the window, on the window's clock
+        sl = data.slice(100.15, 100.6)
+        np.testing.assert_allclose(sl.spikes.timestamps, [0.05, 0.06, 0.35])
+        np.testing.assert_array_equal(sl.spikes.unit_index, [1, 1, 0])
+
+
+def test_torch_brain_units_with_channels(tmp_path):
+    pytest.importorskip("torch_brain")
+    import h5py
+    from torch_brain.data import Data
+    from ibci_datasets.writers import torch_brain as tb
+
+    with h5py.File(tb.write(_units_rec(with_channels=True), tmp_path), "r") as f:
+        data = Data.from_hdf5(f, lazy=False)
+        assert data.neural.threshold_crossings.shape == (50, 2) and len(data.channels) == 2
+        assert len(data.units) == 3 and len(data.spikes) == 5
 
 
 def test_nwb_roundtrip(train_rec, tmp_path):
