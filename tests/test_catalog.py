@@ -48,20 +48,14 @@ def test_cli_convert_nwb(card_root, tmp_path, capsys):
     assert len(list((tmp_path / "nwb").rglob("*.nwb"))) == 3
 
 
+
 def test_every_dataset_names_its_paper():
     for d in catalog.DATASETS:
-        assert d.paper_doi and d.paper_doi.startswith("doi:10."), d.id
-        assert d.paper_url == "https://doi.org/" + d.paper_doi[4:]
+        assert d.paper_doi and d.paper_doi.startswith("doi:10.") and " " not in d.paper_doi, d.id
 
 
-def test_reader_provenance_doi_matches_catalog():
-    # Readers that record the paper's DOI in provenance must agree with the catalog.
-    import inspect
-    import re
+def test_readme_table_matches_catalog():
+    from pathlib import Path
 
-    for d in catalog.DATASETS:
-        if not d.reader:
-            continue
-        src = inspect.getsource(importlib.import_module(f"ibci_datasets.readers.{d.reader}"))
-        for doi in re.findall(r'"doi": "(doi:[^"]+)"', src):
-            assert doi.lower() == d.paper_doi.lower(), (d.id, doi, d.paper_doi)
+    readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+    assert catalog.as_markdown() in readme, "regenerate the README table with `ibci list --markdown`"

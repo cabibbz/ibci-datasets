@@ -1,8 +1,9 @@
 """Reader for Kunz et al. 2025, inner speech in motor cortex.
 
-Source: https://datadryad.org/dataset/doi:10.5061/dryad.gf1vhhn1j (CC0-1.0). No companion
-code is linked. Eleven task zips, each with a readme inside; MATLAB v5 files named
-``t<P>.<YYYY.MM.DD>_<description>.mat`` for T12, T15, T16 and T17.
+Source: https://datadryad.org/dataset/doi:10.5061/dryad.gf1vhhn1j (CC0-1.0). Companion code:
+https://github.com/nptl-stanford/inner_speech (this reader was built from the release's
+readmes and the data, not from that code). Eleven task zips, each with a readme inside;
+MATLAB v5 files named ``t<P>.<YYYY.MM.DD>_<description>.mat`` for T12, T15, T16 and T17.
 
 Two layouts, both with ``binnedTX`` (threshold crossings) and ``spikePow`` (spike band
 power, uV^2), ``goTrialEpochs`` / ``delayTrialEpochs`` (1-based inclusive bin ranges),
@@ -280,6 +281,7 @@ def read_file(path: str | Path) -> list[Recording]:
         "release_array_labels": origs,
         "citation": "Kunz EM et al. Inner speech in motor cortex and implications for speech "
                     "neuroprostheses. Cell 2025.",
+        "doi": "doi:10.1016/j.cell.2025.06.015",
         "experimenters": ["Kunz, Erin M.", "Willett, Francis R."],
         "experiment_description": (f"BrainGate2 participant {pid}: instructed-delay inner, attempted and "
                                    "perceived speech tasks and cognitive tasks."),

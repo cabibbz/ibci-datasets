@@ -148,3 +148,9 @@ def test_nwb_roundtrip(deo_root, tmp_path):
         np.testing.assert_array_equal(f.processing["ecephys"]["threshold_crossings"].data[:],
                                       rec.feature("threshold_crossings").data)
         assert f.trials.to_dataframe()["truncated"].tolist() == [False, False, True]
+
+
+def test_provenance_names_the_paper(deo_root):
+    for rec in deo2026.read_file(deo_root / "T15.mat"):
+        assert rec.provenance["doi"] == catalog.get("deo2026_mosaic").paper_doi
+        assert "Nature 2026" in rec.provenance["citation"]

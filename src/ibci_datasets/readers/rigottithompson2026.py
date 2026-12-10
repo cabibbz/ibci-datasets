@@ -85,7 +85,8 @@ def _provenance(path: Path, pid: str, **extra) -> dict:
         "license": "CC0-1.0",
         "file": path.name,
         "citation": "Rigotti-Thompson M et al. Preparatory encoding of intended movement in human "
-                    "motor cortex and implications for brain-computer interfaces. 2026.",
+                    "motor cortex and implications for brain-computer interfaces. Curr Biol 2026.",
+        "doi": "doi:10.1016/j.cub.2026.07.040",
         "experimenters": ["Rigotti-Thompson, Mattia", "AuYong, Nicholas", "Pandarinath, Chethan"],
         "experiment_description": (
             f"BrainGate2 participant {pid}: instructed-delay movement tasks and closed-loop cursor "

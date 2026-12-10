@@ -175,3 +175,13 @@ def test_torch_brain_strings_are_utf8():
 
 def test_catalog_points_at_reader():
     assert catalog.get("kunz2025_inner_speech").reader == "kunz2025"
+
+
+def test_provenance_names_the_paper(tmp_path):
+    p = _write(tmp_path / "sentenceData" / "t16.2024.04.29_attempted_50words.mat",
+               sets=np.array([np.arange(1, 65), np.arange(65, 129), np.arange(129, 257)], dtype=object),
+               names=np.array(["PEF", "ventral6v", "6d"], dtype=object),
+               extra={"sentenceText": _cells(["a", "b", "c"]), "decodedSentenceText": _cells(["", "", ""]),
+                      "sentenceDurations": np.array([[50], [50], [50]])})
+    rec = kunz2025.read_file(p)[0]
+    assert rec.provenance["doi"] == catalog.get("kunz2025_inner_speech").paper_doi

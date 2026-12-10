@@ -284,7 +284,8 @@ def read_file(path: str | Path) -> list[Recording]:
                 **({"array_area_evidence": T15_AREA_EVIDENCE} if pid == "T15" else {}),
                 "time_origin": "start of the block (gaps between blocks were not recorded)",
                 "citation": "Deo DR et al. A mosaic of whole-body representations on the human "
-                            "precentral gyrus. 2026.",
+                            "precentral gyrus. Nature 2026.",
+                "doi": "doi:10.1038/s41586-026-10653-x",
                 "experimenters": ["Deo, Darrel R."],
                 "experiment_description": (
                     f"BrainGate2 participant {pid} attempted or made text-cued movements of the face, "

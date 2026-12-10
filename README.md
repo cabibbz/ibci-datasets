@@ -86,14 +86,14 @@ Generated with `ibci list --markdown`. "torch_brain: draft" means an unmerged pi
 | [willett2021_handwriting](https://datadryad.org/dataset/doi:10.5061/dryad.wh70rxwmv) | [paper](https://doi.org/10.1038/s41586-021-03506-2) | T5 | 1.41 | 10 | trials | planned | none |
 | [willett2023_speech](https://datadryad.org/dataset/doi:10.5061/dryad.x69p8czpq) | [paper](https://doi.org/10.1038/s41586-023-06377-x) | T12 | 80.44 | 20 | trials | planned | draft |
 | [wilson2025_recalibration](https://datadryad.org/dataset/doi:10.5061/dryad.1jwstqk6g) | [paper](https://doi.org/10.1038/s41551-025-01536-z) | T5 | 1.69 | ? | continuous | planned | none |
-| [caltech_finger_rl](https://dandiarchive.org/dandiset/000252) | [paper](https://doi.org/10.1101/2022.12.07.22283227) | P1, N1 | 0.04 | ? | units | planned | none |
+| [caltech_finger_rl](https://dandiarchive.org/dandiset/000252) | [paper](https://doi.org/10.1088/1741-2552/acd3b1) | P1, N1 | 0.04 | ? | units | planned | none |
 | [caltech_ppc_finger](https://dandiarchive.org/dandiset/000147) | [paper](https://doi.org/10.7554/eLife.74478) | P1 | 0.08 | ? | units | planned | none |
 | [deo2024_bimanual](https://datadryad.org/dataset/doi:10.5061/dryad.sn02v6xbb) | [paper](https://doi.org/10.1038/s41598-024-51617-3) | T5 | 0.14 | 20 | trials | planned | none |
-| [falcon_h2](https://dandiarchive.org/dandiset/000950) | [paper](https://doi.org/10.1101/2024.09.15.613126) | T5 | 1.22 | 20 | trials | planned | none |
+| [falcon_h2](https://dandiarchive.org/dandiset/000950) | [paper](https://doi.org/10.52202/079017-2439) | T5 | 1.22 | 20 | trials | planned | none |
 | [fan2023_corp](https://datadryad.org/dataset/doi:10.5061/dryad.hqbzkh1p6) | [paper](https://doi.org/10.52202/075280-1831) | T5 | 3.57 | 20 | trials | planned | none |
 | [gusman2026_anthropomorphicity](https://datadryad.org/dataset/doi:10.5061/dryad.37pvmcw08) | [paper](https://doi.org/10.1073/pnas.2537457123) | T11, T17 | 0.23 | 20 | units | planned | none |
 | [willsey2024_finger](https://datadryad.org/dataset/doi:10.5061/dryad.1jwstqk4f) | [paper](https://doi.org/10.1038/s41591-024-03341-8) | T5 | 0.18 | ? | continuous | planned | none |
-| [falcon_h1](https://dandiarchive.org/dandiset/000954) | [paper](https://doi.org/10.1101/2024.09.15.613126) | HumanPitt | 0.10 | 20 | continuous | planned | merged |
+| [falcon_h1](https://dandiarchive.org/dandiset/000954) | [paper](https://doi.org/10.52202/079017-2439) | one Pitt participant | 0.10 | 20 | continuous | planned | merged |
 
 Not included: Caltech dandiset 000401 (empty), and Paulk et al.'s acute human Neuropixels recordings (raw broadband, no BCI task).
 

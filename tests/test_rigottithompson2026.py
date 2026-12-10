@@ -80,3 +80,8 @@ def test_continuous_file(rt_root):
 
 def test_catalog_points_at_reader():
     assert catalog.get("rigottithompson2026_preparatory").reader == "rigottithompson2026"
+
+
+def test_provenance_names_the_paper(rt_root):
+    rec = rt.read_source(rt_root / "fig1_T11_delay.h5")
+    assert rec.provenance["doi"] == catalog.get("rigottithompson2026_preparatory").paper_doi

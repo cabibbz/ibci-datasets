@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from ibci_datasets import catalog
 from ibci_datasets.readers import card2024
 
 
@@ -77,3 +78,9 @@ def test_rejects_wrong_feature_width(tmp_path):
 def test_missing_root_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         card2024.read(tmp_path)
+
+
+def test_provenance_names_the_paper(card_root):
+    root, csv = card_root
+    rec = card2024.read(root, block_table_csv=csv)[0]
+    assert rec.provenance["doi"] == catalog.get("card2024_speech").paper_doi

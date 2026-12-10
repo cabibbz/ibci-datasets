@@ -99,3 +99,8 @@ def test_cli_convert(sc_root, tmp_path):
     assert main(["convert", "singerclark2025_cursor", "--source", str(sc_root),
                  "--to", "nwb", "--out", str(tmp_path / "nwb")]) == 0
     assert len(list((tmp_path / "nwb").rglob("*.nwb"))) == 3
+
+
+def test_provenance_names_the_paper(sc_root):
+    rec = sc.read(sc_root)[0]
+    assert rec.provenance["doi"] == catalog.get("singerclark2025_cursor").paper_doi

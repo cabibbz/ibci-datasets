@@ -73,3 +73,8 @@ def test_nwb_roundtrip(sri_root, tmp_path):
         raw = f.processing["ecephys"]["threshold_crossings"].data[:]
         np.testing.assert_array_equal(raw, rec.feature("threshold_crossings").data)  # NaNs survive
         assert f.trials.to_dataframe()["loudness"].tolist() == ["WHISPER", "LOUD", "DO NOTHING"]
+
+
+def test_provenance_names_the_paper(sri_root):
+    for rec in sri.read(sri_root):
+        assert rec.provenance["doi"] == catalog.get("srinivasan2026_speech_modes").paper_doi

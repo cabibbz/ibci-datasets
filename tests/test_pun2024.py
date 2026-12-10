@@ -75,3 +75,8 @@ def test_nwb_roundtrip(pun_root, tmp_path):
         assert f.processing["ecephys"]["threshold_crossings"].rate == pytest.approx(50.0)
         assert f.subject.sex == "M"
         assert len(f.trials) == 3
+
+
+def test_provenance_names_the_paper(pun_root):
+    for rec in pun2024.read(pun_root):
+        assert rec.provenance["doi"] == catalog.get("pun2024_instability").paper_doi

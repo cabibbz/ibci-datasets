@@ -33,7 +33,7 @@ class Dataset:
 
     @property
     def paper_url(self) -> str | None:
-        return f"https://doi.org/{self.paper_doi[4:]}" if self.paper_doi else None
+        return f"https://doi.org/{self.paper_doi.removeprefix('doi:')}" if self.paper_doi else None
 
     @property
     def url(self) -> str:
@@ -70,7 +70,7 @@ DATASETS: tuple[Dataset, ...] = (
        paper_doi="doi:10.52202/075280-1831"),
     _D("kunz2025_inner_speech", "Kunz 2025 inner speech",
        ("T12", "T15", "T16", "T17"), "dryad", "doi:10.5061/dryad.gf1vhhn1j", "CC0-1.0", 10.80,
-       "10-20", None, "continuous", None, "L", reader="kunz2025",
+       "10-20", None, "continuous", "nptl-stanford/inner_speech", "L", reader="kunz2025",
        notes="Eleven task folders; per-folder readmes are inside the zips. Three T12 files store negative "
              "counts as uint8 and the T12 keyword-task files carry T15's array labels (see ERRATA.md).",
        paper_doi="doi:10.1016/j.cell.2025.06.015"),
@@ -114,7 +114,7 @@ DATASETS: tuple[Dataset, ...] = (
        ("T5", "T11", "T12", "T15", "T16", "T17"), "dryad", "doi:10.5061/dryad.mpg4f4rg5",
        "CC0-1.0", 0.38, "20", None, "continuous", "d-r-deo/pcg-mosaic", "S", reader="deo2026",
        notes="Multi-unit channels and sorted units share one matrix; split them with chanSets. "
-             "Array names are lab codes; T15 columns are not in Card 2024's order (see ERRATA.md). "
+             "Array names are lab codes; T15 columns are probably not in Card 2024's order (see ERRATA.md). "
              "T17.mat is MATLAB v7.3. Participants C1/C2 are hosted separately on DABI.",
        paper_doi="doi:10.1038/s41586-026-10653-x"),
     _D("deo2024_bimanual", "Deo 2024 bimanual cursor control",
@@ -158,22 +158,22 @@ DATASETS: tuple[Dataset, ...] = (
              "arrays; one block has a surplus trailing metrics row (see the reader docstring).",
        paper_doi="doi:10.1038/s42003-024-06784-4"),
     _D("falcon_h1", "FALCON H1 7-DoF reach and grasp",
-       ("HumanPitt",), "dandi", "000954", "CC-BY-4.0", 0.10, "20", None, "continuous",
+       ("one Pitt participant",), "dandi", "000954", "CC-BY-4.0", 0.10, "20", None, "continuous",
        "snel-repo/falcon-challenge", "done", torch_brain="merged", in_nwb=True,
        notes="Merged on torch_brain main, not yet in a release.",
-       paper_doi="doi:10.1101/2024.09.15.613126"),
+       paper_doi="doi:10.52202/079017-2439"),
     _D("falcon_h2", "FALCON H2 handwriting",
        ("T5",), "dandi", "000950", "CC-BY-4.0", 1.22, "20", None, "trials",
        "snel-repo/falcon-challenge", "S", in_nwb=True,
        notes="Already NWB; needs only a torch_brain pipeline.",
-       paper_doi="doi:10.1101/2024.09.15.613126"),
+       paper_doi="doi:10.52202/079017-2439"),
     _D("caltech_ppc_finger", "Caltech PPC finger movements",
        ("P1",), "dandi", "000147", "CC-BY-4.0", 0.08, None, None, "units", None, "S", in_nwb=True,
        paper_doi="doi:10.7554/eLife.74478"),
     _D("caltech_finger_rl", "Caltech finger movements, left and right",
        ("P1", "N1"), "dandi", "000252", "CC-BY-4.0", 0.04, None, None, "units", None, "S",
        in_nwb=True,
-       paper_doi="doi:10.1101/2022.12.07.22283227"),
+       paper_doi="doi:10.1088/1741-2552/acd3b1"),
 )
 
 _BY_ID = {d.id: d for d in DATASETS}
