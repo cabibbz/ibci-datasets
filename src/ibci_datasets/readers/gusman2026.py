@@ -57,8 +57,9 @@ Findings from the data, beyond the README (all seven files; ERRATA.md has the nu
 * NaiveJD labels use effector code 14, which is not in ``effectorCodes``; it is the whole of
   acquisition block 3, the Semi-Jittered block per the README, and the companion code
   (``GetTrialMeans.m``) remaps it to 24 (Semi-Jittered). The reader names it Semi-Jittered and
-  keeps code 14. Empty trials of the NaiveJD and VE files carry grip codes 1, 2 and 4 (a third
-  each); 4 (Relax) occurs on Empty trials only.
+  keeps code 14. Empty trials carry grip code 4 (Relax) in NaiveJD blocks 2-5, but codes 1, 2
+  and 4 in equal parts in later NaiveJD blocks and in every VE block; 4 occurs on Empty trials
+  only.
 
 Layout here: one Recording per included block (as in the Deo 2024 reader), on the release's
 session clock, so spike times are exactly as released and blocks keep their real separation.
@@ -398,7 +399,8 @@ def _trials(d: dict, rows: np.ndarray, start: np.ndarray, end: np.ndarray, task_
         "end_hold_time": "Start of the bin where the target-posture hold ends, the Stop cue (endHoldEvents)",
         "grip": "Grip (gripNames). " + (
             "Jittered Dots files label Empty trials Power or Pinch" if task_code == "JD" else
-            "Empty trials are labelled Power, Pinch or Relax (a third each); Relax occurs on Empty trials only"),
+            "Empty trials are labelled Power, Pinch or Relax in equal parts (in NaiveJD blocks 2-5 Relax "
+            "only); Relax occurs on Empty trials only"),
         "grip_code": "Grip code as released (1 Power, 2 Pinch, 4 Relax)",
         "scenario": "Active (attempt the grip) or Passive (observe only) (scenarioNames)",
         "scenario_code": "Scenario code as released (1 Active, 2 Passive)",
