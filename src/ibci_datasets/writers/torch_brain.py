@@ -8,7 +8,15 @@ because trial-concatenated releases have gaps between trials.
 Sorted units follow torch_brain's spiking pipelines: ``spikes`` (timestamps and
 ``unit_index``, time-sorted) and ``units`` (``id`` and the per-unit columns), plus
 ``binned_units`` for the release's binned rates. A units-only recording has no ``neural``
-or ``channels``, and its device's ``recording_tech`` is ``UTAH_ARRAY_SPIKES``.
+or ``channels``, and its device's ``recording_tech`` is ``UTAH_ARRAY_SPIKES``. When the
+units say where spikes were recorded (``Units.observed``), that interval is the domain of
+``spikes`` and of the recording, so no sample window covers time that was not recorded;
+binned data keep the domain of their bins.
+
+Unit ids are written as given. torch_brain's spiking datasets can prefix each unit id with
+``session.id`` (``spiking_dataset_mixin_uniquify_unit_ids``). Readers that write one file
+per block of a session (Gusman 2026) already put the release session in the id, so a unit
+keeps one id across its blocks only with that prefixing off.
 
 The release split becomes the recording's train/valid/test domain. Unlabeled test
 splits get an empty train/valid domain and keep their trials for inference only.
@@ -52,12 +60,16 @@ def to_data(rec: Recording, brainset_id: str | None = None):
     else:
         half = rec.bin_size_s / 2
         domain = Interval(start=np.array([rec.timestamps[0] - half]), end=np.array([rec.timestamps[-1] + half]))
+    bins_domain = domain  # where the binned data live
+    if rec.units is not None and rec.units.observed is not None:
+        a, b = rec.units.observed
+        domain = Interval(start=np.array([a]), end=np.array([b]))  # where spikes were recorded
 
     parts = dict(domain=domain)
     if rec.features or len(rec.channels):  # units-only recordings have neither
         parts["neural"] = IrregularTimeSeries(
             timestamps=rec.timestamps.astype(np.float64),
-            domain=domain,
+            domain=bins_domain,
             **{f.name: f.data.astype(np.float32) for f in rec.features},
         )
         parts["channels"] = ArrayDict(
@@ -66,11 +78,11 @@ def to_data(rec: Recording, brainset_id: str | None = None):
             location=_utf8(rec.channels.locations),
         )
     if rec.units is not None:
-        parts.update(_units(rec, domain, ArrayDict, IrregularTimeSeries))
+        parts.update(_units(rec, domain, bins_domain, ArrayDict, IrregularTimeSeries))
     if rec.behavior:
         parts["behavior"] = IrregularTimeSeries(
             timestamps=rec.timestamps.astype(np.float64),
-            domain=domain,
+            domain=bins_domain,
             **{s.name: np.asarray(s.data) for s in rec.behavior},
         )
     if rec.trials is not None and len(rec.trials):
@@ -104,7 +116,7 @@ def to_data(rec: Recording, brainset_id: str | None = None):
     return data
 
 
-def _units(rec: Recording, domain, ArrayDict, IrregularTimeSeries) -> dict:
+def _units(rec: Recording, domain, bins_domain, ArrayDict, IrregularTimeSeries) -> dict:
     """Sorted units the way torch_brain's spiking pipelines store them: ``spikes`` (all spike
     times, time-sorted, with ``unit_index`` into ``units``) and ``units`` (``id`` plus the
     per-unit columns). The release's binned rates, if any, go in ``binned_units``, columns in
@@ -123,7 +135,7 @@ def _units(rec: Recording, domain, ArrayDict, IrregularTimeSeries) -> dict:
     if u.binned:
         out["binned_units"] = IrregularTimeSeries(
             timestamps=rec.timestamps.astype(np.float64),
-            domain=domain,
+            domain=bins_domain,
             **{f.name: f.data.astype(np.float32) for f in u.binned},
         )
     return out

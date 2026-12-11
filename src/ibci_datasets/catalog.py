@@ -142,8 +142,8 @@ DATASETS: tuple[Dataset, ...] = (
        "units", "jgusman/anthropomorphicity", "S", reader="gusman2026",
        notes="Sorted units only (spike times and 20 ms rates), no electrode data. Spike times are on the "
              "session clock and include excluded blocks; slcNspTimeStamps (bin ends) place the rate rows. "
-             "T17's 6d and 6v files share one timeline. Most T11 units' rates are offset 0.7 ms from their "
-             "spike times (see ERRATA.md).",
+             "T17's 6d and 6v files share one timeline. T11 blocks begin up to 0.84 s before recording "
+             "starts, and most T11 units' rates are offset 0.7 ms from their spike times (see ERRATA.md).",
        paper_doi="doi:10.1073/pnas.2537457123"),
     _D("gusman2025_drag_drop", "Gusman 2025 drag-and-drop control",
        ("T11", "T5"), "dryad", "doi:10.5061/dryad.98sf7m0v1", "CC0-1.0", 8.23, "20", None,

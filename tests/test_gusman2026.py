@@ -66,9 +66,10 @@ def _write(path, sessions):
 
 
 # unit 1: one spike in excluded block 1, one in the 20 ms before block 2's first slc (row 1),
-# rows 2 and 3 of block 2, one between blocks, one in block 3. Unit 2 never fires. Unit 3 has
-# a single spike (a scalar under squeeze_me=True).
-SPIKES = [[1.05, 9.985, 10.005, 10.03, 15.0, 20.011], [], [10.101]]
+# rows 2 and 3 of block 2, one exactly on block 2's last slc (the end of its last bin, so in
+# no bin), one between blocks, one in block 3. Unit 2 never fires. Unit 3 has a single spike
+# (a scalar under squeeze_me=True).
+SPIKES = [[1.05, 9.985, 10.005, 10.03, float(SLC[1][-1]), 15.0, 20.011], [], [10.101]]
 JD_EVENTS = [(2, 4, 7, 9), (12, 13, 15, 17)]
 JD_LABELS = [[2, 1, 2, 28, 4.0], [3, 2, 2, 9, 1.5]]
 
@@ -92,9 +93,11 @@ def test_one_recording_per_included_block(gus_root):
                             "t11_jd_session2_block02", "t11_jd_session2_block03"]
     rec = recs["t11_jd_session1_block02"]
     assert rec.participant_id == "T11" and rec.timeline == "continuous" and rec.bin_size_s == 0.02
-    assert len(rec.channels) == 0 and rec.features == [] and rec.post_implant_day is None
+    assert len(rec.channels) == 0 and rec.features == [] and rec.post_implant_day is None  # 2 sessions, 3 days
     assert rec.provenance["readme_trial_days"] == [385, 387, 412]
-    assert rec.provenance["release_rows"] == [1, 10] and recs["t11_jd_session1_block03"].provenance["release_rows"] == [11, 18]
+    assert rec.provenance["subject_age"] == "P30Y/P39Y"
+    assert rec.provenance["release_rows"] == [1, 10]
+    assert recs["t11_jd_session1_block03"].provenance["release_rows"] == [11, 18]
 
 
 def test_timestamps_are_bin_centres_on_the_session_clock(gus_root):
@@ -108,13 +111,40 @@ def test_timestamps_are_bin_centres_on_the_session_clock(gus_root):
 def test_spikes_inside_the_block_kept_verbatim(gus_root):
     recs = _by_id(gus_root)
     b2, b3 = recs["t11_jd_session1_block02"].units, recs["t11_jd_session1_block03"].units
-    assert list(b2.ids) == ["6d-001", "6d-002", "6d-003"]
-    # 1.05 (excluded block) and 15.0 (between blocks) are dropped; times are not shifted
+    assert list(b2.ids) == ["t11_jd_session1/6d-001", "t11_jd_session1/6d-002", "t11_jd_session1/6d-003"]
+    assert list(b3.ids) == list(b2.ids)  # one id per unit across the session's blocks
+    assert recs["t11_jd_session2_block02"].units.ids[0] == "t11_jd_session2/6d-001"
+    # 1.05 (excluded block), the spike on block 2's last slc and 15.0 (between blocks) are
+    # dropped; times are not shifted
     np.testing.assert_array_equal(b2.spike_times[0], [9.985, 10.005, 10.03])
     np.testing.assert_array_equal(b3.spike_times[0], [20.011])
     assert len(b2.spike_times[1]) == 0 and b2.spike_times[1].dtype == np.float64
     np.testing.assert_array_equal(b2.spike_times[2], [10.101])
     assert list(b2.columns["release_unit"]) == [1, 2, 3] and set(b2.columns["area"]) == {"6d"}
+    # the NSP started before the bins (as in T17), so spikes are observed over the bins' span
+    assert b2.observed == (pytest.approx(9.98), SLC[1][-1]) and b3.observed == (pytest.approx(19.98), SLC[2][-1])
+    assert "unrecorded_note" not in recs["t11_jd_session1_block02"].provenance
+
+
+def test_bins_before_the_nsp_start_are_not_observed(tmp_path):
+    # block 2's NSP starts inside its third bin [10.02, 10.04): bins 1-3 begin before it
+    d = _session([[10.03, 10.05]], JD_EVENTS, JD_LABELS, JD_CODES)
+    d["spikeTrains"]["nspStartTimeStamps"][1, 0] = 10.025
+    _write(tmp_path / "sAs_JDTask_T11.mat", [d])
+    recs = {r.session_id: r for r in gusman2026.read(tmp_path)}
+    rec = recs["t11_jd_session1_block02"]
+    assert rec.units.observed == (10.025, SLC[1][-1])
+    assert rec.provenance["nsp_start_s"] == 10.025 and "first 3 bins" in rec.provenance["unrecorded_note"]
+    assert len(rec.timestamps) == 10  # the release's rows are all kept
+    assert "unrecorded_note" not in recs["t11_jd_session1_block03"].provenance
+
+
+def test_spikes_before_the_nsp_start_are_an_error(tmp_path):
+    d = _session([[10.005, 10.05]], JD_EVENTS, JD_LABELS, JD_CODES)
+    d["spikeTrains"]["nspStartTimeStamps"][1, 0] = 10.025
+    _write(tmp_path / "sAs_JDTask_T11.mat", [d])
+    with pytest.raises(ValueError, match="spikes before the block's NSP start"):
+        gusman2026.read(tmp_path)
 
 
 def test_binned_rates_are_the_blocks_feat_rows(gus_root):
@@ -163,7 +193,8 @@ def test_t17_areas_share_one_timeline(tmp_path):
     _write(root / "sAs_VETask_T17_6v.mat", [b])
     (rec,) = gusman2026.read(root)
     assert rec.session_id == "t17_ve_session1_block02"
-    assert list(rec.units.ids) == ["6d-001", "6d-002", "6v-001"]
+    assert list(rec.units.ids) == ["t17_ve_session1/6d-001", "t17_ve_session1/6d-002", "t17_ve_session1/6v-001"]
+    assert rec.post_implant_day == 90  # T17 has one VE session, trial day 90 per the README
     assert list(rec.units.columns["area"]) == ["6d", "6d", "6v"]
     np.testing.assert_array_equal(rec.units.binned[0].data,
                                   np.concatenate([a["feat"], b["feat"]], axis=1).astype(np.float32))
@@ -203,6 +234,8 @@ def test_naive_jd_names_code_14_and_marks_trials_after_the_remark(tmp_path):
     assert list(t4.columns["after_aha_report"]) == [False] * 18 + [True]
     assert list(t5.columns["after_aha_report"]) == [True]
     assert list(t5.columns["grip"]) == ["Relax"] and "ars_rating" not in t5.columns
+    assert {r.post_implant_day for r in recs.values()} == {372}
+    assert "30 of the 45 trials" in recs[3].provenance["effector_code_note"]
 
 
 def test_blocks_that_do_not_tile_feat_are_an_error(tmp_path):
@@ -247,7 +280,9 @@ def test_nwb_roundtrip(gus_root, tmp_path):
         assert f.electrodes is None  # no electrodes are invented for units
         units = f.units
         assert units.resolution == 1 / 30000
-        assert list(units["unit_name"][:]) == ["6d-001", "6d-002", "6d-003"]
+        assert list(units["unit_name"][:]) == [f"t11_jd_session1/6d-00{i}" for i in (1, 2, 3)]
+        np.testing.assert_allclose(units["obs_intervals"][0], [list(rec.units.observed)])
+        assert f.subject.age == "P30Y/P39Y"
         assert list(units["area"][:]) == ["6d"] * 3 and list(units["release_unit"][:]) == [1, 2, 3]
         for i in range(3):
             np.testing.assert_array_equal(units["spike_times"][i], rec.units.spike_times[i])

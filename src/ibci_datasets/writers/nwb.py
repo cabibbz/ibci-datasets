@@ -8,7 +8,8 @@ Layout:
   in electrodes-table order, with explicit timestamps (trial-concatenated recordings
   have gaps);
 * sorted units, if any, as the NWB units table (spike times, column ``unit_name`` and
-  every Units column), not linked to electrodes; the release's binned unit rates as
+  every Units column, and ``obs_intervals`` when the units say where spikes were
+  recorded), not linked to electrodes; the release's binned unit rates as
   ``TimeSeries`` in ``ecephys`` whose columns follow the units table. A recording with
   units and no channels has no electrodes table;
 * the trial table as NWB trials, with every Trials column as a trial column.
@@ -150,9 +151,11 @@ def _add_units(nwb, units) -> None:
     nwb.add_unit_column(name="unit_name", description="Unit id used by ibci-datasets")
     for name in units.columns:
         nwb.add_unit_column(name=name, description=units.descriptions.get(name, name))
+    # Where spikes were recorded, if not the whole recording: NWB's obs_intervals, per unit.
+    obs = {"obs_intervals": [list(units.observed)]} if units.observed is not None else {}
     for i, uid in enumerate(units.ids.tolist()):
         row = {k: _scalar(v[i]) for k, v in units.columns.items()}
-        nwb.add_unit(spike_times=units.spike_times[i], unit_name=str(uid), **row)
+        nwb.add_unit(spike_times=units.spike_times[i], unit_name=str(uid), **obs, **row)
 
 
 def _compressed(data: np.ndarray):

@@ -26,25 +26,35 @@ Findings from the data, beyond the README (all seven files; ERRATA.md has the nu
 
 * **Spike times are on the session's NSP clock, not on the feat rows.** They span the whole
   session (to 7,679-23,569 s, against 3,952-6,348 s of ``feat`` rows), including acquired
-  blocks that are not in ``feat``: 1.3-21.5% of each session's spikes fall outside the
+  blocks that are not in ``feat``: 1.3-21.4% of each session's spikes fall outside the
   included blocks. The companion code places feat row r at ``slcNspTimeStamps`` row r of the
   included blocks (acquisition block i = ``slcNspTimeStampsPerBlock{i}``); block lengths
   match ``blockStartStops`` exactly in every session. Each slc value marks the **end** of its
   bin: binning spikes into ``[slc[r-1], slc[r])`` reproduces ``feat`` (as counts) in all but
-  98-213 bins per T17 file, all on the first row of a block, against 73-78% agreement with
-  the bins one row either way.
+  98-213 bins per T17 file, all on the first row of a block, while moving the bins one row
+  either way leaves only 73-78% of them matching.
 * **The first row of every block is empty in feat** (it has no slc value before it): 0 for
-  every T11 unit and block, 0 or 1-2 Hz in T17, whatever the spikes in the 20 ms before the
-  block's first slc value.
-* **Most T11 units are offset by 0.7 ms.** In six of the seven T11 sessions, 5-17 units
+  every T11 unit and block, 0 or 1-2 Hz in T17.
+* **T11 blocks start before the recording does.** In 110 of the 111 T11 blocks the bins
+  begin 0.19-0.84 s (up to 43 bins) before the block's ``nspStartTimeStamps``. No unit has a
+  spike before it and ``feat`` is 0 in every bin that ends before it, so those rows were not
+  recorded; they are not silence. The companion code takes ``nspStartTimeStamps`` as a
+  block's start (``RasterPlots_NaiveJD.m``). ``Units.observed`` runs from the later of the NSP
+  start and the block's first bin (T17's NSP starts come 1.4-4.8 s first) to the block's last
+  bin end. Two VE trials, each the first of its block (T11 sessions 2 and 3), are presented
+  0.19 and 0.47 s before the NSP start.
+* **Most T11 units are offset by about 0.7 ms.** In six of the seven T11 sessions, 5-17 units
   match feat with the bins above (one bin differs in all of them together); the other units,
-  and all 85 of VE session 2 (which the README says has one array only), match bins ending
-  0.6-0.8 ms later, steady across blocks, so about 7% of their spikes sit one bin away from
-  where ``feat`` counts them. Both are kept as released.
+  and all 85 of VE session 2 (which the README says has one array only), match best with bins
+  ending about 0.7 ms later (0.6-0.8 ms by unit, 0.55-0.85 ms between the blocks of VE
+  session 2, and no single shift is exact), so about 3.5% of their spikes (2.2-6.1% by unit)
+  sit one bin away from where ``feat`` counts them. Both are kept as released.
 * **feat is count / bin length, rounded.** For T17 ``round(count / dt)``, dt the bin's slc
   length, matches every non-empty bin (``50 * count`` matches 87-88%). For T11 neither
-  formula is exact (91-99% and 86-95%). Stored as uint16, or uint8 in T11 JD sessions 2 and
-  3, where no bin holds more than 5 spikes (250 Hz), so nothing saturates.
+  formula is exact: with the bins above, ``50 * count`` matches 87-95% of non-empty bins and
+  ``round(count / dt)`` 83-91% (91-99% and 86-95% at each unit's best offset). Stored as
+  uint16, or uint8 in T11 JD sessions 2 and 3, where no bin holds more than 5 spikes (at most
+  252 Hz), so nothing saturates.
 * slc steps are 19.6-20.4 ms (T11) or 19-21 ms (T17), so bins are not a regular 20 ms grid;
   timestamps here are each bin's slc centre on the session clock. Every spike time is a whole
   number of 30 kHz samples (``Units.resolution`` = 1/30000 s), and no unit has two spikes
@@ -54,25 +64,29 @@ Findings from the data, beyond the README (all seven files; ERRATA.md has the nu
   where the other sessions sit at 61-63 and 25-27 bins (1.25 s and 0.5 s per the README) in
   all but at most 2 and 5 trials each. Three VE trials (T11 sessions 2 and 3, T17) have
   presEvents on the first row of a block and a Go cue 6.9-12.1 s later.
-* NaiveJD labels use effector code 14, which is not in ``effectorCodes``; it is the whole of
-  acquisition block 3, the Semi-Jittered block per the README, and the companion code
-  (``GetTrialMeans.m``) remaps it to 24 (Semi-Jittered). The reader names it Semi-Jittered and
-  keeps code 14. Empty trials carry grip code 4 (Relax) in NaiveJD blocks 2-5, but codes 1, 2
-  and 4 in equal parts in later NaiveJD blocks and in every VE block; 4 occurs on Empty trials
-  only.
+* NaiveJD labels use effector code 14, which is not in ``effectorCodes``, for 30 of the 45
+  trials of acquisition block 3, the Semi-Jittered block per the README (its other 15 are
+  Empty trials, code 9). The companion's ``GetTrialMeans.m`` remaps 14 to 24 (Semi-Jittered).
+  The reader names it Semi-Jittered and keeps code 14. Empty power, Empty pinch and
+  Empty/relax are separate conditions (the README's VE design: power and pinch for each
+  effector plus Empty/relax), so Empty trials carry grip codes 1, 2 and 4 in equal parts,
+  except in NaiveJD blocks 2-5 (Relax only); code 4 occurs on Empty trials only.
 
 Layout here: one Recording per included block (as in the Deo 2024 reader), on the release's
 session clock, so spike times are exactly as released and blocks keep their real separation.
 Channels are empty (no electrode data is released, and the release does not say which
 electrode or array each unit came from); the units go in ``Recording.units`` with the spikes
 inside the block's bins and the block's rows of ``feat`` as ``units.binned`` ("firing_rate",
-Hz, float32). T17's 6d and 6v files share one timeline (identical ``blks``,
-``blockStartStops``, events, labels and slc clock), so each T17 block holds both areas'
-units, ids prefixed by area. Trials run from the start of the presentation bin to the end of
-the end-hold bin; event times are bin starts (the companion code aligns spikes to the slc
-value of the event row, the bin's end, 20 ms later). The README gives post-implant days per
-task, but nothing in the files or the companion code maps them to sessions, so
-``post_implant_day`` is None and the README's list is in the provenance.
+Hz, float32). Unit ids name the release session and the area, e.g. ``t11_jd_session1/6d-007``,
+so a unit has the same id in every block of its session and no other unit shares it. T17's
+6d and 6v files share one timeline (identical ``blks``, ``blockStartStops``, events, labels,
+slc clock and NSP starts), so each T17 block holds both areas' units. Trials run from the
+start of the presentation bin to the end of the end-hold bin; event times are bin starts (the
+companion code aligns spikes to the slc value of the event row, the bin's end, 20 ms later).
+The README gives post-implant trial days per task but does not map them to sessions, so
+``post_implant_day`` is set only where a task has one session (T11 NaiveJD 372, T17 JD 62,
+T17 VE 90); the README's list is in the provenance. Both participants are "in his 30s" per the
+README, stored as the age range P30Y/P39Y.
 """
 
 from __future__ import annotations
@@ -119,13 +133,15 @@ LOCATION = {
     "T17": {"6d": "area 6d, left precentral gyrus", "6v": "area 6v, left precentral gyrus"},
 }
 
-# NaiveJD effector code 14 is not in effectorCodes. It is the whole of acquisition block 3, the
-# Semi-Jittered block per the README, and the companion code (GetTrialMeans.m) remaps it to 24.
+# NaiveJD effector code 14 is not in effectorCodes. It labels 30 of the 45 trials of acquisition
+# block 3, the Semi-Jittered block per the README; the companion's GetTrialMeans.m remaps it to 24.
 EXTRA_EFFECTORS = {"NaiveJD": {14.0: "Semi-Jittered"}}
-EXTRA_EFFECTOR_NOTE = ("effector code 14 is not in effectorCodes; it is the whole of acquisition block 3, the "
-                       "Semi-Jittered block per the README, and the companion code remaps it to 24 "
-                       "(Semi-Jittered); named Semi-Jittered here, code kept as released")
+EXTRA_EFFECTOR_NOTE = ("effector code 14 is not in effectorCodes; it labels 30 of the 45 trials of acquisition "
+                       "block 3, the Semi-Jittered block per the README (the other 15 are Empty trials), and the "
+                       "companion's GetTrialMeans.m remaps it to 24 (Semi-Jittered); named Semi-Jittered here, "
+                       "code kept as released")
 AHA_BLOCK, AHA_AFTER_TRIAL = 4, 18  # README: T11's remark came during acquisition block 4, after trial 18
+SUBJECT_AGE = "P30Y/P39Y"  # README: both participants are "in his 30s"
 
 
 # ---- loading ----
@@ -149,6 +165,7 @@ def _load(path: Path) -> list[dict]:
             "spikes": [np.asarray(x, dtype=np.float64).ravel() for x in st["spikeTrains"].ravel()],
             "slc": np.asarray(st["slcNspTimeStamps"], dtype=np.float64),
             "slc_lens": [np.asarray(x).shape[0] for x in st["slcNspTimeStampsPerBlock"].ravel()],
+            "nsp_start": np.asarray(st["nspStartTimeStamps"], dtype=np.float64).ravel(),
             "blks": np.asarray(s["blks"]).ravel().astype(np.int64),
             "participant": _str(s["participantID"]),
             "area": _str(s["arrayLocationLabel"]),
@@ -201,7 +218,7 @@ def _bins(d: dict, name: str) -> tuple[np.ndarray, np.ndarray]:
 
 def _same_timeline(a: dict, b: dict) -> bool:
     return (all(np.array_equal(a[k], b[k]) for k in ("blks", "bss", "pres", "go", "reached", "endhold",
-                                                     "labels", "slc"))
+                                                     "labels", "slc", "nsp_start"))
             and a["slc_lens"] == b["slc_lens"] and a["feat"].shape[0] == b["feat"].shape[0]
             and a["task"] == b["task"] and a["participant"] == b["participant"])
 
@@ -241,7 +258,8 @@ def read_group(paths: list[Path]) -> Iterator[Recording]:
     if len(n_sessions) != 1:
         raise ValueError(f"{[p.name for p in paths]}: different numbers of sessions")
     task_code, pid, _ = _FILE_RE.match(paths[0].name).groups()
-    for si in range(n_sessions.pop()):
+    n = n_sessions.pop()
+    for si in range(n):
         parts = [(p, s[si]) for p, s in loaded]
         ref_path, ref = parts[0]
         for p, d in parts[1:]:
@@ -255,12 +273,19 @@ def read_group(paths: list[Path]) -> Iterator[Recording]:
                 raise ValueError(f"{p.name}: samplePeriod {d['sample_period']}, expected {BIN_S}")
             if len(d["spikes"]) != d["feat"].shape[1]:
                 raise ValueError(f"{p.name}: {len(d['spikes'])} spike trains for {d['feat'].shape[1]} feat columns")
-        yield from _session_recordings(parts, task_code, pid, si + 1)
+        yield from _session_recordings(parts, task_code, pid, si + 1, n)
 
 
-def _session_recordings(parts, task_code: str, pid: str, session: int) -> Iterator[Recording]:
+def _session_recordings(parts, task_code: str, pid: str, session: int, n_sessions: int) -> Iterator[Recording]:
     ref_path, ref = parts[0]
     start, end = _bins(ref, ref_path.name)
+    nsp = ref["nsp_start"]
+    if len(nsp) != len(ref["slc_lens"]):
+        raise ValueError(f"{ref_path.name} session {session}: {len(nsp)} nspStartTimeStamps for "
+                         f"{len(ref['slc_lens'])} acquired blocks")
+    days = README_TRIAL_DAYS[(task_code, pid)]
+    day = days[0] if len(days) == 1 and n_sessions == 1 else None  # otherwise the README does not say which
+    prefix = f"{pid.lower()}_{task_code.lower()}_session{session}"
     lab = ref["labels"]
     n_trials = len(ref["go"])
     if lab.shape[0] != n_trials or not (len(ref["pres"]) == len(ref["reached"]) == len(ref["endhold"]) == n_trials):
@@ -276,7 +301,7 @@ def _session_recordings(parts, task_code: str, pid: str, session: int) -> Iterat
         for k, s in enumerate(d["spikes"]):
             if np.any(np.diff(s) < 0):
                 s = np.sort(s)  # none in the release; sorted spike times are part of the schema
-            ids.append(f"{area}-{k + 1:03d}")
+            ids.append(f"{prefix}/{area}-{k + 1:03d}")
             area_col.append(area)
             file_col.append(p.name)
             index_col.append(k + 1)
@@ -292,6 +317,13 @@ def _session_recordings(parts, task_code: str, pid: str, session: int) -> Iterat
         if len(rows) and (ev[rows].min() - 1 < r0 or ev[rows].max() - 1 >= r1):
             raise ValueError(f"{ref_path.name} session {session} block {b}: a trial event lies outside the block")
         spikes = [s[np.searchsorted(s, t0, side="left"):np.searchsorted(s, t1, side="left")] for s in trains]
+        # Recording starts at the block's NSP start; T11 bins can begin before it.
+        obs0 = max(t0, float(nsp[b - 1]))
+        if obs0 >= t1:
+            raise ValueError(f"{ref_path.name} session {session} block {b}: the NSP starts after the block's bins")
+        if any(len(x) and x[0] < obs0 for x in spikes):
+            raise ValueError(f"{ref_path.name} session {session} block {b}: spikes before the block's NSP start")
+        n_unrec = int(np.count_nonzero(start[r0:r1] < obs0))
         rate = np.concatenate([np.asarray(f[r0:r1], dtype=np.float32) for f in rates], axis=1)
         trials = _trials(ref, rows, start, end, task_code, is_jd) if len(rows) else None
         scen = sorted({_name(ref["codes"]["scenario"], c) for c in lab[rows, 2]}) if len(rows) else []
@@ -324,17 +356,20 @@ def _session_recordings(parts, task_code: str, pid: str, session: int) -> Iterat
                     description="Firing rate of each sorted unit per bin as released (feat): spike count over "
                                 "the bin's length, rounded to an integer; bins end at slcNspTimeStamps. The "
                                 "block's first row is empty (0, or 1-2 Hz in T17)"
-                                + ("; for most T11 units the counted bins end about 0.7 ms after slcNspTimeStamps "
-                                   "(see ERRATA.md)" if pid == "T11" else ""),
+                                + ("; rows that end before the block's NSP start are 0 because nothing was recorded "
+                                   "there (Units.observed); for most T11 units the counted bins end about 0.7 ms after "
+                                   "slcNspTimeStamps (see ERRATA.md)" if pid == "T11" else ""),
                     normalization="none (as released)")],
                 description="Sorted single units: waveform shape and amplitude sorting with custom software, "
-                            "checked manually in Offline Sorter (Plexon). Units of different sessions may "
-                            "overlap and are not matched across sessions",
+                            "checked manually in Offline Sorter (Plexon). A unit's id is the same in every block "
+                            "of its session; units of different sessions may be the same neurons but are not "
+                            "matched across sessions",
                 resolution=SPIKE_RESOLUTION_S,
+                observed=(obs0, t1),
             ),
             trials=trials,
             session_date=None,
-            post_implant_day=None,
+            post_implant_day=day,
             task=TASKS[task_code] + (f"; block scenario: {', '.join(scen)}" if scen else ""),
             timeline="continuous",
             provenance={
@@ -352,11 +387,19 @@ def _session_recordings(parts, task_code: str, pid: str, session: int) -> Iterat
                                  "(the first row of a block starts 20 ms before its slc); timestamps are bin centres",
                 "spikes_note": "spikes inside the block's bins only; spikeTrains also hold spikes of blocks not in "
                                "feat and between blocks",
+                "nsp_start_s": float(nsp[b - 1]),
+                **({"unrecorded_note": f"the block's first {n_unrec} bins begin before its nspStartTimeStamps "
+                                       f"({obs0 - t0:.3f} s after the first bin starts); no spikes were recorded "
+                                       "before it, so bins that end before it have firing rate 0 (the last of these "
+                                       "bins is partly recorded); Units.observed starts at the NSP start"}
+                   if n_unrec else {}),
                 **({"effector_code_note": EXTRA_EFFECTOR_NOTE} if used_extra else {}),
                 "readme_trial_days": README_TRIAL_DAYS[(task_code, pid)],
                 "trial_day_note": "post-implant trial days listed in the README for this task and participant; "
-                                  "the files do not say which session is which day",
+                                  + ("one session, so post_implant_day is that day" if day is not None else
+                                     "the files do not say which session is which day"),
                 "subject_sex": "M",
+                "subject_age": SUBJECT_AGE,
                 "citation": "Gusman J, Beckman Z, Singer-Clark T, et al. Observation-related activity in the "
                             "human motor cortex increases with effector anthropomorphicity. Proc Natl Acad Sci "
                             "USA (2026).",
@@ -399,14 +442,15 @@ def _trials(d: dict, rows: np.ndarray, start: np.ndarray, end: np.ndarray, task_
         "end_hold_time": "Start of the bin where the target-posture hold ends, the Stop cue (endHoldEvents)",
         "grip": "Grip (gripNames). " + (
             "Jittered Dots files label Empty trials Power or Pinch" if task_code == "JD" else
-            "Empty trials are labelled Power, Pinch or Relax in equal parts (in NaiveJD blocks 2-5 Relax "
-            "only); Relax occurs on Empty trials only"),
+            "Empty power, Empty pinch and Empty/relax are separate conditions, so Empty trials are labelled "
+            "Power, Pinch or Relax in equal parts (in NaiveJD blocks 2-5 Relax only); Relax occurs on Empty "
+            "trials only"),
         "grip_code": "Grip code as released (1 Power, 2 Pinch, 4 Relax)",
         "scenario": "Active (attempt the grip) or Passive (observe only) (scenarioNames)",
         "scenario_code": "Scenario code as released (1 Active, 2 Passive)",
         "effector": "Effector or stimulus (effectorNames)" + (
-            "; code 14, not in effectorCodes, is named Semi-Jittered (acquisition block 3; the companion "
-            "code remaps it to 24)" if task_code == "NaiveJD" else ""),
+            "; code 14, not in effectorCodes, is named Semi-Jittered (30 trials of acquisition block 3; the "
+            "companion's GetTrialMeans.m remaps it to 24)" if task_code == "NaiveJD" else ""),
         "effector_code": "Effector code as released",
         "block_trial": "Trial number within the block, from 0",
         "presentation_row": "The release's presEvents: 1-based row into the session's feat",

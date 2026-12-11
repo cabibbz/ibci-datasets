@@ -11,7 +11,7 @@ def train_rec(card_root):
     return card2024.read(root, block_table_csv=csv)[0]
 
 
-def _units_rec(with_channels=False):
+def _units_rec(with_channels=False, observed=None):
     """Three units over 1 s of 20 ms bins starting at 100 s: unit c never fires."""
     t = 100.0 + 0.02 * (np.arange(50) + 0.5)
     units = Units(
@@ -22,6 +22,7 @@ def _units_rec(with_channels=False):
         binned=[Feature("firing_rate", np.arange(150, dtype=np.float32).reshape(50, 3), "Hz", "Rates as released")],
         description="Sorted single units",
         resolution=1 / 30000,
+        observed=observed,
     )
     ch, feats = Channels.empty(), []
     if with_channels:
@@ -95,6 +96,58 @@ def test_torch_brain_units_with_channels(tmp_path):
         data = Data.from_hdf5(f, lazy=False)
         assert data.neural.threshold_crossings.shape == (50, 2) and len(data.channels) == 2
         assert len(data.units) == 3 and len(data.spikes) == 5
+
+
+def test_observed_span_in_nwb_and_torch_brain(tmp_path):
+    # spikes recorded from 100.01 s only, although the bins start at 100.0 s
+    rec = _units_rec(observed=(100.01, 101.0))
+    pynwb = pytest.importorskip("pynwb")
+    from ibci_datasets.writers import nwb
+
+    with pynwb.NWBHDF5IO(str(nwb.write(rec, tmp_path / "nwb")), "r") as io:
+        units = io.read().units
+        for i in range(3):
+            np.testing.assert_allclose(units["obs_intervals"][i], [[100.01, 101.0]])
+    pytest.importorskip("torch_brain")
+    import h5py
+    from torch_brain.data import Data
+    from ibci_datasets.writers import torch_brain as tb
+
+    with h5py.File(tb.write(rec, tmp_path / "tb"), "r") as f:
+        data = Data.from_hdf5(f, lazy=False)
+        for dom in (data.domain, data.spikes.domain, data.train_domain):
+            np.testing.assert_allclose([dom.start[0], dom.end[0]], [100.01, 101.0])
+        # the binned rates keep their bins' span
+        np.testing.assert_allclose([data.binned_units.domain.start[0], data.binned_units.domain.end[0]], [100.0, 101.0])
+
+
+def test_recordings_without_units_write_as_before(tmp_path):
+    """No units: electrodes and features only in NWB; neural and channels on the bins' span in torch_brain."""
+    t = 5.0 + 0.02 * (np.arange(10) + 0.5)
+    rec = Recording(dataset_id="test", session_id="plain", participant_id="T5", split=None, bin_size_s=0.02,
+                    timestamps=t, channels=Channels(np.array(["a-00"]), np.array(["a"]), np.array(["x"])),
+                    features=[Feature("threshold_crossings", np.ones((10, 1), np.float32), "count", "tx")],
+                    provenance={"source": "https://example.org/plain"})
+    pynwb = pytest.importorskip("pynwb")
+    from ibci_datasets.writers import nwb
+
+    with pynwb.NWBHDF5IO(str(nwb.write(rec, tmp_path / "nwb")), "r") as io:
+        f = io.read()
+        assert f.units is None and len(f.electrodes) == 1 and len(f.devices) == 1
+        assert list(f.processing["ecephys"].data_interfaces) == ["threshold_crossings"]
+        assert "Columns follow the electrodes table" in f.processing["ecephys"]["threshold_crossings"].description
+    pytest.importorskip("torch_brain")
+    import h5py
+    from torch_brain.data import Data
+    from ibci_datasets.writers import torch_brain as tb
+
+    with h5py.File(tb.write(rec, tmp_path / "tb"), "r") as f:
+        data = Data.from_hdf5(f, lazy=False)
+        assert data.device.recording_tech == "UTAH_ARRAY_THRESHOLD_CROSSINGS"
+        assert not any(hasattr(data, k) for k in ("spikes", "units", "binned_units"))
+        for dom in (data.domain, data.neural.domain, data.train_domain):
+            np.testing.assert_allclose([dom.start[0], dom.end[0]], [5.0, 5.2])
+        assert len(data.valid_domain) == 0 and len(data.test_domain) == 0
 
 
 def test_nwb_roundtrip(train_rec, tmp_path):
