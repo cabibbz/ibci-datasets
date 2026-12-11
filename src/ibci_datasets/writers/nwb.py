@@ -7,6 +7,11 @@ Layout:
 * each binned feature as a ``TimeSeries`` in the ``ecephys`` processing module, columns
   in electrodes-table order, with explicit timestamps (trial-concatenated recordings
   have gaps);
+* sorted units, if any, as the NWB units table (spike times, column ``unit_name`` and
+  every Units column, and ``obs_intervals`` when the units say where spikes were
+  recorded), not linked to electrodes; the release's binned unit rates as
+  ``TimeSeries`` in ``ecephys`` whose columns follow the units table. A recording with
+  units and no channels has no electrodes table;
 * the trial table as NWB trials, with every Trials column as a trial column.
 
 Provenance (source, license, normalization, timeline) goes in the file's
@@ -77,23 +82,28 @@ def to_nwbfile(rec: Recording):
         description="Clinical trial participant; consortium participant code.",
     )
 
-    device = nwb.create_device(name="microelectrode_arrays", description="Intracortical microelectrode arrays")
-    groups = {}
-    for array_id in dict.fromkeys(rec.channels.arrays):
-        locs = set(rec.channels.locations[rec.channels.arrays == array_id].tolist())
-        location = locs.pop() if len(locs) == 1 else "mixed; see each electrode's location"
-        groups[array_id] = nwb.create_electrode_group(
-            name=f"array_{array_id}", description=f"Array {array_id}", location=str(location), device=device
-        )
-    nwb.add_electrode_column(name="channel_id", description="Channel id used by ibci-datasets")
-    for cid, array_id, location in zip(rec.channels.ids, rec.channels.arrays, rec.channels.locations):
-        nwb.add_electrode(group=groups[array_id], location=str(location), channel_id=str(cid))
+    # Units-only recordings have no channels: no electrodes are written, and units do not
+    # point at any (the releases do not say which electrode a unit came from).
+    if len(rec.channels):
+        device = nwb.create_device(name="microelectrode_arrays", description="Intracortical microelectrode arrays")
+        groups = {}
+        for array_id in dict.fromkeys(rec.channels.arrays):
+            locs = set(rec.channels.locations[rec.channels.arrays == array_id].tolist())
+            location = locs.pop() if len(locs) == 1 else "mixed; see each electrode's location"
+            groups[array_id] = nwb.create_electrode_group(
+                name=f"array_{array_id}", description=f"Array {array_id}", location=str(location), device=device
+            )
+        nwb.add_electrode_column(name="channel_id", description="Channel id used by ibci-datasets")
+        for cid, array_id, location in zip(rec.channels.ids, rec.channels.arrays, rec.channels.locations):
+            nwb.add_electrode(group=groups[array_id], location=str(location), channel_id=str(cid))
 
     # A regular grid is stored as starting_time + rate (NWB best practice); gappy
     # timelines (concatenated trials) need explicit timestamps.
     timing = _timing(rec)
 
-    module = nwb.create_processing_module(name="ecephys", description="Binned neural features")
+    binned = rec.units.binned if rec.units is not None else []
+    if rec.features or binned:
+        module = nwb.create_processing_module(name="ecephys", description="Binned neural features")
     for f in rec.features:
         desc = f"{f.description}. Normalization: {f.normalization}. Columns follow the electrodes table."
         if f.threshold_rms is not None:
@@ -107,6 +117,12 @@ def to_nwbfile(rec: Recording):
                 **timing,
             )
         )
+    for f in binned:
+        desc = f"{f.description}. Normalization: {f.normalization}. Columns follow the units table."
+        module.add(TimeSeries(name=f.name, data=_compressed(f.data), unit=f.unit, description=desc, **timing))
+
+    if rec.units is not None and len(rec.units):
+        _add_units(nwb, rec.units)
 
     if rec.behavior:
         bmod = nwb.create_processing_module(name="behavior", description="Task and decoder signals")
@@ -124,6 +140,22 @@ def to_nwbfile(rec: Recording):
             row = {k: _scalar(v[i]) for k, v in tr.columns.items()}
             nwb.add_trial(start_time=float(tr.start[i]), stop_time=float(tr.end[i]), **row)
     return nwb
+
+
+def _add_units(nwb, units) -> None:
+    """Units table: one row per unit, its spike times and every Units column."""
+    from pynwb.misc import Units
+
+    kw = {"resolution": float(units.resolution)} if units.resolution is not None else {}
+    nwb.units = Units(name="units", description=units.description or "Spike-sorted units", **kw)
+    nwb.add_unit_column(name="unit_name", description="Unit id used by ibci-datasets")
+    for name in units.columns:
+        nwb.add_unit_column(name=name, description=units.descriptions.get(name, name))
+    # Where spikes were recorded, if not the whole recording: NWB's obs_intervals, per unit.
+    obs = {"obs_intervals": [list(units.observed)]} if units.observed is not None else {}
+    for i, uid in enumerate(units.ids.tolist()):
+        row = {k: _scalar(v[i]) for k, v in units.columns.items()}
+        nwb.add_unit(spike_times=units.spike_times[i], unit_name=str(uid), **obs, **row)
 
 
 def _compressed(data: np.ndarray):

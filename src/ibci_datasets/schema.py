@@ -34,6 +34,12 @@ class Channels:
     def __len__(self) -> int:
         return len(self.ids)
 
+    @classmethod
+    def empty(cls) -> "Channels":
+        """No channels, for releases that hold sorted units only."""
+        e = np.array([], dtype=str)
+        return cls(ids=e, arrays=e.copy(), locations=e.copy())
+
 
 @dataclasses.dataclass
 class Feature:
@@ -56,6 +62,77 @@ class Signal:
     unit: str
     description: str
     components: tuple[str, ...] = ()  # names of the D columns, e.g. ("x", "y")
+
+
+# Names the NWB units table or torch_brain's ``units`` already use; a Units column cannot take them.
+RESERVED_UNIT_COLUMNS = frozenset({"id", "unit_name", "spike_times", "obs_intervals", "electrodes",
+                                   "electrode_group", "waveform_mean", "waveform_sd", "waveforms"})
+
+
+@dataclasses.dataclass
+class Units:
+    """Spike-sorted units, kept apart from Channels (which are electrodes).
+
+    Releases often do not say which electrode a unit came from, so a unit refers to no
+    channel; what is known about it (brain area, its index in the release) goes in
+    ``columns``. ``binned`` holds the release's own binned versions of the units, if any,
+    as Features of shape (T, U) on the recording's timestamps, columns in unit order.
+
+    ``observed`` is the stretch of the timeline in which spikes were recorded, as a
+    half-open (start, end) in seconds, when that is not simply the span of the bins: a
+    release's bins can begin before the recording did, and spikes are missing there, not
+    absent. Every spike lies inside it. None means the whole span of the bins.
+    """
+
+    # (U,) str, unique in the recording; a reader keeps a unit's id across its session's recordings
+    ids: np.ndarray  # e.g. "t11_jd_session1/6d-007"
+    spike_times: list[np.ndarray]  # U arrays, float64 seconds on the recording's timeline, sorted
+    columns: dict[str, np.ndarray] = dataclasses.field(default_factory=dict)  # each (U,)
+    descriptions: dict[str, str] = dataclasses.field(default_factory=dict)
+    binned: list[Feature] = dataclasses.field(default_factory=list)
+    description: str = ""  # how the units were sorted, in words
+    resolution: float | None = None  # smallest spike-time step in seconds, e.g. 1 / 30000
+    observed: tuple[float, float] | None = None  # (start, end) seconds when spikes were recorded
+
+    def __post_init__(self) -> None:
+        self.ids = np.asarray(self.ids)
+        if self.ids.ndim != 1:
+            raise ValueError("Units: ids must be one-dimensional")
+        n = len(self.ids)
+        if self.resolution is not None and not (np.isfinite(self.resolution) and self.resolution > 0):
+            raise ValueError("Units: resolution must be positive and finite")
+        if len(set(self.ids.tolist())) != n:
+            raise ValueError("Units: ids must be unique")
+        if len(self.spike_times) != n:
+            raise ValueError(f"Units: {len(self.spike_times)} spike trains for {n} ids")
+        for uid, s in zip(self.ids.tolist(), self.spike_times):
+            if not isinstance(s, np.ndarray) or s.ndim != 1 or s.dtype != np.float64:
+                raise ValueError(f"Units: spike times of {uid!r} must be a 1-D float64 array")
+            if not np.all(np.isfinite(s)) or np.any(np.diff(s) < 0):
+                raise ValueError(f"Units: spike times of {uid!r} must be finite and sorted")
+        if self.observed is not None:
+            a, b = (float(x) for x in self.observed)
+            if not (np.isfinite(a) and np.isfinite(b) and a < b):
+                raise ValueError("Units: observed must be a finite (start, end) with start < end")
+            self.observed = (a, b)
+            for uid, s in zip(self.ids.tolist(), self.spike_times):
+                if len(s) and (s[0] < a or s[-1] >= b):
+                    raise ValueError(f"Units: spike times of {uid!r} fall outside observed [{a}, {b})")
+        self.columns = {k: np.asarray(v) for k, v in self.columns.items()}
+        for k, v in self.columns.items():
+            if k in RESERVED_UNIT_COLUMNS:
+                raise ValueError(f"Units: column name {k!r} is reserved (NWB units table or torch_brain units)")
+            if v.ndim != 1 or len(v) != n:
+                raise ValueError(f"Units: column {k!r} has shape {v.shape}, expected ({n},)")
+        names = [f.name for f in self.binned]
+        if len(set(names)) != len(names):
+            raise ValueError("Units: binned feature names must be unique")
+        for f in self.binned:
+            if f.data.ndim != 2 or f.data.shape[1] != n:
+                raise ValueError(f"Units: binned feature {f.name!r} has shape {f.data.shape}, expected (T, {n})")
+
+    def __len__(self) -> int:
+        return len(self.ids)
 
 
 @dataclasses.dataclass
@@ -100,12 +177,27 @@ class Recording:
     timeline: str = "continuous"  # "continuous" or "concatenated-trials"
     provenance: dict[str, Any] = dataclasses.field(default_factory=dict)
     behavior: list[Signal] = dataclasses.field(default_factory=list)
+    units: Units | None = None  # sorted units, if the release has them
 
     def __post_init__(self) -> None:
         t = len(self.timestamps)
         if t and np.any(np.diff(self.timestamps) <= 0):
             raise ValueError("Recording: timestamps must be strictly increasing")
         names = [f.name for f in self.features]
+        if self.units is not None:
+            for f in self.units.binned:
+                if f.data.shape[0] != t:
+                    raise ValueError(
+                        f"Recording: binned unit feature {f.name!r} has {f.data.shape[0]} rows, expected {t}")
+            names += [f.name for f in self.units.binned]  # written side by side, so names must differ
+            if t:
+                # Bins can be a little irregular, so allow half a bin beyond the nominal edges.
+                lo, hi = self.timestamps[0] - self.bin_size_s, self.timestamps[-1] + self.bin_size_s
+                if any(len(s) and (s[0] < lo or s[-1] > hi) for s in self.units.spike_times):
+                    raise ValueError("Recording: spike times lie outside the recording's bins")
+                obs = self.units.observed
+                if obs is not None and (obs[0] < lo or obs[1] > hi):
+                    raise ValueError("Recording: units' observed span lies outside the recording's bins")
         if len(set(names)) != len(names):
             raise ValueError("Recording: feature names must be unique")
         for f in self.features:
